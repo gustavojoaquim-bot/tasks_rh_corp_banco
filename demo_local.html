@@ -1,0 +1,4971 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visão geral - Gestão de Tarefas RH</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter (Conforme solicitado) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Inclui os estilos do System Design -->
+  <style>
+<style>
+  /* ==========================================================================
+     FONTE PLUS JAKARTA SANS & INTER (CONFORME PRINT DO DESIGN SYSTEM)
+     ========================================================================== */
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg-page: #F9FAFB;
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #F8FAFC;
+    --bg-row-highlight: #F0F7FF;
+    --border-color: #E5E7EB;
+    --border-subtle: #F3F4F6;
+    
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #6B7280;
+    --text-light: #9CA3AF;
+    
+    --brand-primary: #2563EB;
+    --brand-hover: #1D4ED8;
+    --brand-light: #EFF6FF;
+
+    --pill-neutral-bg: #F3F4F6;
+    --pill-neutral-text: #6B7280;
+
+    --pill-green-bg: #DCFCE7;
+    --pill-green-text: #16A34A;
+    --pill-green-border: #BBF7D0;
+
+    --pill-yellow-bg: #FEF3C7;
+    --pill-yellow-text: #D97706;
+    --pill-yellow-border: #FDE68A;
+
+    --pill-red-bg: #FEE2E2;
+    --pill-red-text: #DC2626;
+    --pill-red-border: #FECACA;
+
+    --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.04), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+    --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    
+    --radius-pill: 9999px;
+    --radius-card: 22px;
+    --radius-input: 12px;
+    --radius-sm: 8px;
+  }
+
+  body.dark-mode {
+    --bg-page: #0B0F17;
+    --bg-card: #131A26;
+    --bg-card-hover: #1A2333;
+    --bg-row-highlight: #1E293B;
+    --border-color: #1F2937;
+    --border-subtle: #192231;
+
+    --text-primary: #F9FAFB;
+    --text-secondary: #D1D5DB;
+    --text-muted: #9CA3AF;
+    --text-light: #6B7280;
+
+    --brand-primary: #3B82F6;
+    --brand-hover: #60A5FA;
+    --brand-light: #1E293B;
+
+    --pill-neutral-bg: #1F2937;
+    --pill-neutral-text: #9CA3AF;
+
+    --pill-green-bg: rgba(22, 163, 74, 0.18);
+    --pill-green-text: #4ADE80;
+    --pill-green-border: rgba(74, 222, 128, 0.3);
+
+    --pill-yellow-bg: rgba(217, 119, 6, 0.2);
+    --pill-yellow-text: #FBBF24;
+    --pill-yellow-border: rgba(251, 191, 36, 0.3);
+
+    --pill-red-bg: rgba(220, 38, 38, 0.18);
+    --pill-red-text: #F87171;
+    --pill-red-border: rgba(248, 113, 113, 0.3);
+
+    --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+    --shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    zoom: 0.8;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    line-height: 1.5;
+    padding-bottom: 80px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* ==========================================================================
+     APPBAR / TOP NAVBAR COM O BOTÃO INTEGRADO
+     ========================================================================== */
+  .top-navbar {
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 12px 0;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .top-navbar-inner {
+    max-width: 1350px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .nav-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* Brand Styling exatamente como no print */
+  .header-brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon-box {
+    width: 32px;
+    height: 32px;
+    background-color: var(--brand-primary);
+    color: #ffffff;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+  }
+
+  .brand-text-styled {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .brand-highlight {
+    color: var(--brand-primary);
+    font-weight: 800;
+  }
+
+  .breadcrumb-separator {
+    width: 1px;
+    height: 24px;
+    background-color: var(--border-color);
+    margin: 0 4px;
+  }
+
+  .breadcrumb-trail {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .bc-parent {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .bc-chevron {
+    color: var(--text-light);
+    font-size: 0.8rem;
+  }
+
+  .bc-active {
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+
+  .search-shortcut-badge {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-light);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    padding: 2px 6px;
+    border-radius: 6px;
+    pointer-events: none;
+  }
+
+  .menu-toggle-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    transition: background 0.15s ease;
+  }
+
+  .menu-toggle-btn:hover {
+    background-color: var(--pill-neutral-bg);
+  }
+
+  .navbar-page-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  /* Abas de Navegação integradas na Appbar */
+  .appbar-tabs {
+    display: inline-flex;
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    padding: 3px;
+    border-radius: var(--radius-pill);
+    gap: 2px;
+  }
+
+  .appbar-tab-item {
+    background: none;
+    border: none;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .appbar-tab-item.active {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+
+  .nav-right-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* BOTÃO NOVA TAREFA NA APPBAR */
+  .appbar-btn-new {
+    background-color: var(--brand-primary);
+    color: #ffffff;
+    padding: 8px 18px;
+    border-radius: var(--radius-pill);
+    font-size: 0.86rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    line-height: 1;
+  }
+
+  .appbar-btn-new svg {
+    display: block;
+  }
+
+  .appbar-btn-new:hover {
+    background-color: var(--brand-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+  }
+
+  /* Pílula do Modo Noturno */
+  .theme-toggle-pill {
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    padding: 3px 6px;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+  }
+
+  .theme-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    transition: all 0.2s ease;
+  }
+
+  .theme-dot.active-sun {
+    background-color: #FEF3C7;
+    color: #D97706;
+  }
+
+  .theme-dot.inactive-moon {
+    color: var(--text-muted);
+  }
+
+  body.dark-mode .theme-dot.active-sun {
+    background-color: transparent;
+    color: var(--text-muted);
+  }
+
+  body.dark-mode .theme-dot.inactive-moon {
+    background-color: #1E293B;
+    color: #93C5FD;
+  }
+
+
+
+  /* Seletor Compacto de Usuário */
+  .user-badge-pill {
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-pill);
+    padding: 3px 12px 3px 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+
+  .user-avatar-mini {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--brand-primary);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .user-select-switch {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* Botão Engrenagem de Configurações na ponta direita da Appbar */
+  .btn-settings-gear {
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .btn-settings-gear:hover {
+    background: var(--bg-card-hover);
+    color: var(--brand-primary);
+    border-color: var(--brand-primary);
+    transform: rotate(30deg);
+  }
+
+  .btn-settings-gear.active {
+    background: var(--brand-primary);
+    color: #ffffff;
+    border-color: var(--brand-primary);
+  }
+
+  /* ==========================================================================
+     LAYOUT PRINCIPAL
+     ========================================================================== */
+  .page-container {
+    max-width: 1350px;
+    margin: 24px auto 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Grid de Cards Dashboard */
+  .cards-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-card);
+    padding: 16px 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    min-height: 110px;
+    box-sizing: border-box;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--brand-primary);
+  }
+
+  .kpi-top {
+    margin-bottom: 8px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .kpi-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-align: center;
+    display: block;
+  }
+
+  .kpi-number {
+    font-size: 2.3rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+    margin: auto 0;
+    text-align: center;
+  }
+
+  /* Sub-itens alinhados lado a lado com pílulas coloridas e limpas */
+  .kpi-subgroup {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: auto;
+    flex-wrap: nowrap;
+  }
+
+  .kpi-subitem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    flex: 1;
+    user-select: none;
+  }
+
+  .kpi-subitem:hover {
+    transform: translateY(-1px);
+    filter: brightness(0.96);
+  }
+
+  .kpi-subitem .kpi-subnum {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  /* Bolinhas de Farol */
+  .kpi-farol-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-emdia { background: #22C55E; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2); }
+  .dot-atencao { background: #F59E0B; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2); }
+  .dot-atrasado { background: #EF4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2); }
+
+  /* Cores das pílulas de Prazos */
+  .kpi-subitem.sub-emdia {
+    color: #166534;
+    border-color: #BBF7D0;
+    background: #F0FDF4;
+  }
+  .kpi-subitem.sub-atencao {
+    color: #92400E;
+    border-color: #FDE68A;
+    background: #FFFBEB;
+  }
+  .kpi-subitem.sub-atrasado {
+    color: #991B1B;
+    border-color: #FECACA;
+    background: #FEF2F2;
+  }
+
+  /* Cores das pílulas de Criticidade */
+  .kpi-subitem.sub-crit-alta {
+    color: #991B1B;
+    border-color: #FECACA;
+    background: #FEE2E2;
+  }
+  .kpi-subitem.sub-crit-media {
+    color: #92400E;
+    border-color: #FDE68A;
+    background: #FEF3C7;
+  }
+  .kpi-subitem.sub-crit-baixa {
+    color: #0369A1;
+    border-color: #BAE6FD;
+    background: #E0F2FE;
+  }
+
+  .kpi-top {
+    margin-bottom: 6px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .kpi-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-align: center;
+    display: block;
+  }
+
+  .kpi-number {
+    font-size: 2.3rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+    margin-bottom: 0;
+    text-align: center;
+  }
+
+  /* Cabeçalhos clicáveis e indicadores de ordenação */
+  .th-clickable {
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .th-clickable:hover {
+    background-color: var(--bg-card-hover) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .sort-column-indicator {
+    font-size: 0.82rem;
+    color: var(--text-light);
+    margin-left: 4px;
+    display: inline-block;
+    transition: color 0.15s ease;
+  }
+
+  .sort-column-indicator.sort-active {
+    color: var(--brand-primary);
+    font-weight: 800;
+  }
+
+  /* Pílulas de Status e Variação */
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+
+  .pill-badge.pill-equal {
+    background-color: var(--pill-neutral-bg);
+    color: var(--pill-neutral-text);
+  }
+
+  .pill-badge.pill-green {
+    background-color: var(--pill-green-bg);
+    color: var(--pill-green-text);
+    border-color: var(--pill-green-border);
+  }
+
+  .pill-badge.pill-yellow {
+    background-color: var(--pill-yellow-bg);
+    color: var(--pill-yellow-text);
+    border-color: var(--pill-yellow-border);
+  }
+
+  .pill-badge.pill-red {
+    background-color: var(--pill-red-bg);
+    color: var(--pill-red-text);
+    border-color: var(--pill-red-border);
+  }
+
+  /* Pílulas de Criticidade na Tabela */
+  .pill-criticidade {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+    min-width: 68px;
+    letter-spacing: 0.02em;
+  }
+
+  .pill-criticidade.crit-alta {
+    background-color: #FEE2E2;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+  }
+
+  .pill-criticidade.crit-media {
+    background-color: #FEF3C7;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+  }
+
+  .pill-criticidade.crit-baixa {
+    background-color: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+  }
+
+  /* Bolinhas de Status Minimalistas (Apenas a bolinha) */
+  .status-dot-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .status-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    transition: transform 0.15s ease;
+  }
+
+  .status-dot:hover {
+    transform: scale(1.3);
+  }
+
+  .dot-green {
+    background-color: #16A34A;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+  }
+
+  .dot-yellow {
+    background-color: #EAB308;
+    box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.25);
+  }
+
+  .dot-red {
+    background-color: #DC2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+  }
+
+  .dot-gray {
+    background-color: #9CA3AF;
+  }
+
+  /* Ícones de Ações Clean (Sem fundo) */
+  .icon-btn-ghost {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 1.05rem;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.65;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  .icon-btn-ghost:hover:not(:disabled) {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  .icon-btn-ghost.btn-complete {
+    color: #16A34A;
+    font-weight: 800;
+  }
+
+  .icon-btn-ghost.btn-completed-active {
+    opacity: 1;
+    color: #16A34A;
+  }
+
+  .task-row-completed {
+    opacity: 0.65;
+    background-color: rgba(243, 244, 246, 0.4);
+  }
+
+  .task-row-completed .task-project-name {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+
+  .icon-btn-ghost:hover:not(:disabled) {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  .icon-btn-ghost:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+  }
+
+  /* ==========================================================================
+     TABELÃO PRINCIPAL
+     ========================================================================== */
+  .table-section-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    margin-bottom: 40px;
+  }
+
+  .table-header-bar {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .search-pill-box {
+    position: relative;
+    flex: 1;
+    min-width: 240px;
+    max-width: 380px;
+  }
+
+  .search-pill-input {
+    width: 100%;
+    padding: 9px 16px 9px 38px;
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-pill);
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    outline: none;
+    transition: all 0.2s ease;
+  }
+
+  .search-pill-input:focus {
+    background: var(--bg-card);
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+
+  .search-pill-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .table-filters-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .filter-pill-select {
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-pill);
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s ease;
+  }
+
+  .btn-system-refresh {
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-system-refresh:hover {
+    background-color: var(--brand-light);
+  }
+
+  /* Tabela */
+  .tasks-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .tasks-data-table th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-light);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--bg-card);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .tasks-data-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    vertical-align: middle;
+  }
+
+  .tasks-data-table tbody tr:hover {
+    background-color: var(--bg-card-hover);
+  }
+
+  .task-project-name {
+    font-weight: 700;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+  }
+
+  .task-meta-id {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .user-cell-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar-circle-sm {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    max-width: 32px;
+    max-height: 32px;
+    border-radius: 50%;
+    background: var(--pill-neutral-bg);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
+    line-height: 1;
+  }
+
+  .date-value-text {
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+
+  .date-remaining-subtext {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: block;
+  }
+
+  .desc-text-clamp {
+    max-width: 260px;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .desc-char-indicator {
+    font-size: 0.7rem;
+    color: var(--text-light);
+    background: var(--pill-neutral-bg);
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    margin-left: 6px;
+  }
+
+  .btn-action-pill {
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+  }
+
+  .btn-action-pill:hover:not(:disabled) {
+    background: var(--brand-light);
+    color: var(--brand-primary);
+    border-color: var(--brand-primary);
+  }
+
+  .btn-action-pill:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: var(--pill-neutral-bg);
+    color: var(--text-light);
+  }
+
+  /* ==========================================================================
+     CARD DE TELA DE ACESSOS (~15 USUÁRIOS)
+     ========================================================================== */
+  .executive-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+
+  .card-header-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .executive-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+
+  .executive-table th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-light);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .executive-table th.col-metric { text-align: left; }
+
+  .executive-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    vertical-align: middle;
+  }
+
+  .executive-table tr:hover {
+    background-color: var(--bg-card-hover);
+  }
+
+  /* ==========================================================================
+     MODAL DE INPUT
+     ========================================================================== */
+  .system-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
+  .system-modal-backdrop.active {
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: flex !important;
+    pointer-events: auto !important;
+  }
+
+  .system-modal-box {
+    background: var(--bg-card);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    transform: scale(0.96);
+    transition: transform 0.2s ease;
+    box-sizing: border-box;
+  }
+
+  /* Garante que o formulário ocupe o espaço exato e permita rolagem interna no corpo */
+  .system-modal-box form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    margin: 0;
+  }
+
+  .system-modal-backdrop.active .system-modal-box {
+    transform: scale(1);
+  }
+
+  .modal-top-bar {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    background: #FFFFFF;
+  }
+
+  .modal-top-bar h3 {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  .modal-close-icon {
+    background: none;
+    border: none;
+    font-size: 1.3rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .modal-close-icon:hover {
+    background: var(--pill-neutral-bg);
+    color: var(--text-primary);
+  }
+
+  .modal-content-body {
+    padding: 12px 16px;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    flex: 1;
+    min-height: 0;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 #F1F5F9;
+  }
+
+  .modal-content-body::-webkit-scrollbar {
+    width: 6px;
+  }
+  .modal-content-body::-webkit-scrollbar-track {
+    background: #F1F5F9;
+    border-radius: 4px;
+  }
+  .modal-content-body::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 4px;
+  }
+  .modal-content-body::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+  }
+
+  .modal-field-group {
+    margin-bottom: 8px;
+  }
+
+  /* Grid de Data de Entrega e Alerta Prévio */
+  .modal-grid-row {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .modal-field-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .modal-field-col .input-label {
+    min-height: 28px;
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 4px;
+    line-height: 1.25;
+  }
+
+  @media (max-width: 480px) {
+    .modal-grid-row {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .modal-field-col .input-label {
+      min-height: auto;
+      align-items: center;
+    }
+  }
+
+  .input-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 3px;
+  }
+
+  .system-input, .system-select {
+    width: 100%;
+    padding: 6px 10px;
+    height: 34px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.82rem;
+    color: var(--text-primary);
+    outline: none;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+  }
+
+  .system-input:focus, .system-select:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+
+  .modal-actions-footer {
+    padding: 10px 16px;
+    background: #F8FAFC;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .modal-actions-footer .btn-system-outline,
+  .modal-actions-footer .appbar-btn-new {
+    height: 34px;
+    font-size: 0.8rem;
+    padding: 0 14px;
+  }
+
+  /* Grid de Checkboxes Compacta para Responsáveis */
+  .resp-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+    padding: 8px;
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    max-height: 125px;
+    overflow-y: auto;
+  }
+
+  .resp-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #FFFFFF;
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .resp-checkbox-label:hover {
+    border-color: var(--brand-primary);
+    background: #F8FAFC;
+  }
+
+  .resp-checkbox-label.checked {
+    background: #EFF6FF;
+    border-color: #3B82F6;
+    color: #1D4ED8;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.1);
+  }
+
+  .resp-checkbox-input {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: #2563EB;
+  }
+
+  .btn-system-outline {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 8px 18px;
+    border-radius: var(--radius-pill);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    transition: all 0.15s ease;
+  }
+
+  .btn-system-outline:hover {
+    background-color: var(--pill-neutral-bg);
+  }
+
+  /* Barra de Navegação Superior da Tela de Configurações */
+  .config-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-back-header {
+    background: #FFFFFF;
+    color: var(--brand-primary);
+    border: 1px solid #DCE6F5;
+    padding: 8px 18px 8px 12px;
+    border-radius: 9999px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .btn-back-header:hover {
+    background: #EFF6FF;
+    border-color: var(--brand-primary);
+    transform: translateX(-2px);
+    box-shadow: 0 3px 8px rgba(29, 90, 242, 0.12);
+  }
+
+  .btn-back-header svg {
+    color: var(--brand-primary);
+    transition: transform 0.2s ease;
+  }
+
+  .btn-back-header:hover svg {
+    transform: translateX(-2px);
+  }
+
+  .config-header-title {
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+  }
+
+  .config-title-main {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  .config-title-sub {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 768px) {
+    .config-header-bar {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .config-header-title {
+      text-align: left;
+      padding-left: 4px;
+    }
+    .config-title-main {
+      font-size: 0.92rem;
+    }
+  }
+
+  /* Modal de Confirmação de Exclusão */
+  .confirm-modal-box {
+    max-width: 420px;
+  }
+
+  .confirm-modal-body {
+    padding: 28px 24px 22px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .confirm-icon-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background-color: var(--pill-red-bg);
+    color: var(--pill-red-text);
+    border: 1px solid var(--pill-red-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+
+  .confirm-modal-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .confirm-modal-desc {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .confirm-modal-footer {
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .confirm-modal-footer button {
+    min-width: 125px;
+    justify-content: center;
+  }
+
+  .btn-system-danger {
+    background-color: var(--pill-red-text);
+    color: #ffffff;
+    padding: 8px 18px;
+    height: 40px;
+    border-radius: var(--radius-pill);
+    font-size: 0.86rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+    transition: all 0.15s ease;
+  }
+
+  .btn-system-danger:hover {
+    background-color: #B91C1C;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.35);
+  }
+
+  /* Overlay de Loading Global */
+  .system-loading-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+  }
+
+  .system-loading-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .system-loading-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-modal);
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 90vw;
+  }
+
+  .system-spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--brand-primary);
+    border-radius: 50%;
+    animation: spinLoader 0.75s linear infinite;
+    flex-shrink: 0;
+  }
+
+  .system-loading-text {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  @keyframes spinLoader {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Toasts */
+  .system-toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000005;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .system-toast {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: var(--shadow-modal);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    max-width: min(420px, calc(100vw - 32px));
+    word-break: break-word;
+    animation: toastSlide 0.25s ease forwards;
+  }
+
+  @keyframes toastSlide {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .table-empty-box {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+  }
+
+  /* Responsividade */
+  @media (max-width: 900px) {
+    .appbar-tabs {
+      display: none; /* Acesso via drawer ou menu */
+    }
+  }
+
+  @media (max-width: 600px) {
+    .nav-right-controls {
+      justify-content: flex-end;
+    }
+  }
+  /* ===== AJUSTES MOBILE ===== */
+  @media (max-width: 768px) {
+    html, body { overflow-x: hidden; max-width: 100vw; }
+    
+    /* Top navbar no mobile: recolhida totalmente para liberar espaço vertical aos indicadores e tarefas */
+    .top-navbar {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      position: static !important;
+      overflow: visible !important;
+    }
+    .top-navbar-inner {
+      height: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    /* APENAS NO MOBILE: Oculta o cabeçalho do nome da página e do projeto */
+    .nav-left {
+      display: none !important;
+    }
+    /* APENAS NO MOBILE: Oculta o botão de configurações (engrenagem) */
+    .btn-settings-gear,
+    #btnMenuDrawer {
+      display: none !important;
+    }
+    .appbar-tabs { display: none !important; }
+    .nav-right-controls {
+      height: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+
+    /* BOTÃO FLUTUANTE (FAB - FLOATING ACTION BUTTON) NO MOBILE */
+    .appbar-btn-new,
+    #btnNovaTarefa {
+      position: fixed !important;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+      right: 18px !important;
+      z-index: 900 !important;
+      height: 48px !important;
+      padding: 0 20px 0 16px !important;
+      border-radius: 9999px !important;
+      font-size: 0.88rem !important;
+      font-weight: 700 !important;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45), 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 7px !important;
+      background-color: var(--brand-primary) !important;
+      color: #ffffff !important;
+      border: none !important;
+      cursor: pointer !important;
+      transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease !important;
+      user-select: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+
+    .appbar-btn-new svg,
+    #btnNovaTarefa svg {
+      width: 16px !important;
+      height: 16px !important;
+      flex-shrink: 0 !important;
+    }
+
+    .appbar-btn-new:active,
+    #btnNovaTarefa:active {
+      transform: scale(0.95) !important;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35) !important;
+    }
+
+    /* Se o usuário for perfil somente leitura (display: none via JS), respeita e esconde */
+    .appbar-btn-new[style*="display: none"],
+    #btnNovaTarefa[style*="display: none"] {
+      display: none !important;
+    }
+
+    .menu-toggle-btn { width: 28px; height: 28px; font-size: 17px; flex-shrink: 0; }
+    .header-brand-wrap { gap: 6px; flex-shrink: 0; }
+    .brand-icon-box { width: 26px; height: 26px; border-radius: 7px; }
+    .brand-icon-box svg { width: 15px; height: 15px; }
+    .brand-text-styled { font-size: 0.82rem; }
+    .breadcrumb-separator { height: 16px; margin: 0 2px; flex-shrink: 0; }
+    .breadcrumb-trail {
+      font-size: 0.78rem;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bc-active { overflow: hidden; text-overflow: ellipsis; }
+    .user-badge-pill {
+      padding: 3px 8px 3px 5px;
+      gap: 6px;
+      max-width: 56%;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .user-avatar-mini { width: 22px; height: 22px; font-size: 0.65rem; flex-shrink: 0; }
+    .user-select-switch {
+      font-size: 0.74rem;
+      max-width: 130px;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .page-container { padding: 0 12px 84px 12px; margin-top: 14px; }
+    .cards-kpi-grid { 
+      grid-template-columns: repeat(2, 1fr) !important; 
+      gap: 10px; 
+      margin-bottom: 16px; 
+    }
+
+    /* Otimização Mobile dos Cards: Total e Concluídas lado a lado; Criticidade em linha cheia */
+    .cards-kpi-grid > .kpi-card:nth-child(1) {
+      grid-column: 1 / 2;
+      order: 1;
+    }
+    .cards-kpi-grid > .kpi-card:nth-child(3) {
+      grid-column: 2 / 3;
+      order: 2;
+    }
+    .cards-kpi-grid > .kpi-card:nth-child(2) {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+
+    .kpi-card { 
+      padding: 12px 10px; 
+      border-radius: 14px; 
+      min-height: auto;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .kpi-label { font-size: 0.68rem; letter-spacing: 0.03em; }
+    .kpi-number { font-size: 1.7rem; }
+    .kpi-subgroup {
+      gap: 6px;
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+    .kpi-subitem {
+      padding: 6px 6px;
+      font-size: 0.76rem;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
+    }
+    .kpi-subitem .kpi-subnum {
+      font-size: 0.95rem;
+    }
+    .kpi-farol-dot {
+      width: 9px;
+      height: 9px;
+    }
+    .table-header-bar { padding: 12px; gap: 8px; }
+    .search-pill-box { min-width: 100%; max-width: 100%; }
+    .search-pill-input { padding-right: 16px; font-size: 0.82rem; }
+    .search-shortcut-badge { display: none !important; }
+    .filter-pill-select { font-size: 0.75rem; padding: 6px 10px; flex: 1; }
+    .tasks-data-table { font-size: 0.8rem; }
+    .tasks-data-table th { padding: 10px 8px; font-size: 0.64rem; }
+    .tasks-data-table td { padding: 10px 8px; }
+    .task-project-name { font-size: 0.82rem; }
+    .desc-text-clamp { max-width: 160px; font-size: 0.78rem; }
+    .executive-card { padding: 16px 12px; }
+    .executive-table th, .executive-table td { padding: 10px 8px; font-size: 0.8rem; }
+    .avatar-circle-sm {
+      width: 28px !important;
+      height: 28px !important;
+      min-width: 28px !important;
+      min-height: 28px !important;
+      max-width: 28px !important;
+      max-height: 28px !important;
+      font-size: 0.68rem !important;
+      flex-shrink: 0 !important;
+    }
+    .user-cell-wrap { gap: 8px; flex-wrap: nowrap; }
+  }
+  /* ===== LISTA COMPACTA MOBILE ===== */
+  .mobile-list { display: none; }
+  .m-sort-bar { display: flex; justify-content: flex-end; padding: 8px 12px; border-bottom: 1px solid var(--border-color); }
+  .m-sort-btn { background: var(--pill-neutral-bg); border: 1px solid var(--border-color); border-radius: 9999px; padding: 4px 12px; font-size: 0.72rem; font-weight: 700; color: var(--brand-primary); cursor: pointer; }
+  .m-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); }
+  .m-row .status-dot { flex-shrink: 0; }
+  .m-main { flex: 1; min-width: 0; }
+  .m-line1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .m-title { font-weight: 700; font-size: 0.86rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-date { font-weight: 700; font-size: 0.78rem; color: var(--text-primary); flex-shrink: 0; }
+  .m-line2 { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .m-actions { display: flex; gap: 2px; flex-shrink: 0; }
+  @media (max-width: 768px) {
+    .tasks-data-table { display: none; }
+    .mobile-list { display: block; }
+  }
+  /* ===== ESCALA 80% NO DESKTOP (sem afetar modais centralizados ou iOS mobile) ===== */
+  body { zoom: 1 !important; }
+  @media (min-width: 769px) {
+    .top-navbar, .page-container, .system-toast-container { zoom: 0.8; }
+    .system-modal-box { zoom: 0.85 !important; max-height: 88vh; }
+  }
+  @media (max-width: 768px) {
+    .top-navbar, .page-container, .system-modal-box, .system-toast-container { zoom: 1 !important; }
+    .system-modal-box { max-height: 90vh; }
+  }
+  .system-modal-backdrop { inset: 0; width: auto !important; height: auto !important; }
+  /* ===== TELA DE ACESSO NEGADO ESTILIZADA ===== */
+  .access-denied-screen {
+    display: none;
+    min-height: 80vh;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  .access-denied-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+    padding: 44px 32px;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+    animation: toastSlide 0.3s ease forwards;
+  }
+  .access-denied-icon-wrap {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 20px auto;
+    border-radius: 50%;
+    background: #FEE2E2;
+    color: #DC2626;
+    border: 2px solid #FECACA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.15);
+  }
+  .access-denied-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    background: #FEE2E2;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+    margin-bottom: 14px;
+  }
+  .access-denied-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+  }
+  .access-denied-desc {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 22px;
+  }
+  .access-denied-user-box {
+    background: var(--pill-neutral-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    word-break: break-all;
+  }
+  .access-denied-footer-note {
+    font-size: 0.78rem;
+    color: var(--text-light);
+    line-height: 1.4;
+  }
+
+  /* ==========================================================================
+     COFRE DE PRIVACIDADE RH (CRIPTOGRAFIA PONTA A PONTA)
+     ========================================================================== */
+  .btn-vault-status {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid var(--border-color);
+    background: var(--pill-neutral-bg);
+    color: var(--text-secondary);
+  }
+  .btn-vault-status:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+  .btn-vault-status.unlocked {
+    background: #DCFCE7;
+    border-color: #86EFAC;
+    color: #15803D;
+  }
+  .btn-vault-status.locked {
+    background: #FEF3C7;
+    border-color: #FDE68A;
+    color: #B45309;
+  }
+
+  .vault-info-banner {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .vault-info-banner.unlocked {
+    background: #DCFCE7;
+    border: 1px solid #BBF7D0;
+    color: #14532D;
+  }
+  .vault-info-banner.locked {
+    background: #FEF3C7;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+  }
+
+  .badge-locked-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .badge-locked-content:hover {
+    background: #FDE68A;
+    color: #78350F;
+  }
+
+  /* Alerta visual direto dentro do Modal do Cofre */
+  .vault-alert-box {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.4;
+    animation: toastSlide 0.2s ease forwards;
+  }
+  .vault-alert-box.danger {
+    background: #FEE2E2;
+    border: 1px solid #FECACA;
+    color: #B91C1C;
+  }
+  .vault-alert-box.warning {
+    background: #FEF3C7;
+    border: 1px solid #FDE68A;
+    color: #B45309;
+  }
+  .vault-alert-box.success {
+    background: #DCFCE7;
+    border: 1px solid #BBF7D0;
+    color: #15803D;
+  }
+  .input-error-border {
+    border-color: #DC2626 !important;
+    background-color: #FEF2F2 !important;
+  }
+
+  /* ==========================================================================
+     RODAPÉ SUTIL DA PLATAFORMA (PEOPLE ANALYTICS PLATFORM)
+     Apenas visível no mobile; oculto na versão Web conforme solicitado
+     ========================================================================== */
+  .app-subtle-footer {
+    display: none !important; /* Na versão web, não colocar o nome da plataforma */
+  }
+
+  .footer-platform-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    user-select: none;
+    opacity: 0.85;
+    transition: opacity 0.2s ease;
+  }
+
+  .footer-platform-text:hover {
+    opacity: 1;
+  }
+
+  .footer-platform-icon {
+    color: var(--brand-primary);
+    opacity: 0.85;
+  }
+
+  .footer-platform-highlight {
+    font-weight: 700;
+    color: var(--brand-primary);
+  }
+
+  .footer-sep {
+    opacity: 0.5;
+  }
+
+  @media (max-width: 768px) {
+    /* Exibição EXCLUSIVA no mobile */
+    .app-subtle-footer {
+      display: flex !important;
+      width: 100%;
+      margin-top: 24px;
+      margin-bottom: 30px;
+      padding: 12px 0;
+      justify-content: center;
+      align-items: center;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .footer-platform-text {
+      font-size: 0.74rem;
+    }
+  }
+</style>
+
+</style>
+</head>
+<body>
+
+  <!-- ======================================================== -->
+  <!-- TELA DE ACESSO NEGADO ESTILIZADA (Substitui alerta e esconde ferramenta) -->
+  <!-- ======================================================== -->
+  <section id="screenAccessDenied" class="access-denied-screen">
+    <div class="access-denied-card">
+      <div class="access-denied-icon-wrap">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          <line x1="12" y1="15" x2="12" y2="17"></line>
+        </svg>
+      </div>
+      <span class="access-denied-badge">Acesso Restrito</span>
+      <h2 class="access-denied-title">Acesso Não Autorizado</h2>
+      <p class="access-denied-desc" id="accessDeniedDesc">
+        Você não possui permissão para visualizar o painel de tarefas de RH. Caso necessite de acesso, solicite autorização aos administradores responsáveis.
+      </p>
+      <div class="access-denied-user-box">
+        <span style="font-size:1rem;">👤</span>
+        <span id="accessDeniedUserEmail">Identificando conta...</span>
+      </div>
+      <p class="access-denied-footer-note">
+        People Analytics Platform · RH Corporativo Banco
+      </p>
+    </div>
+  </section>
+
+  <!-- Top Navbar / Appbar com o botão Nova Tarefa integrado -->
+  <header id="appHeader" class="top-navbar">
+    <div class="top-navbar-inner">
+      <div class="nav-left">
+        <!-- Brand conforme o print -->
+        <div class="header-brand-wrap">
+          <div class="brand-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div class="brand-text-styled">
+            <span>People Analytics</span> <strong class="brand-highlight">Plataform</strong>
+          </div>
+        </div>
+
+        <div class="breadcrumb-separator"></div>
+
+        <!-- Título do Módulo -->
+        <div class="breadcrumb-trail">
+          <span class="bc-active" id="navbarTitle">Gestão de Tarefas</span>
+          <span style="font-size:0.68rem; font-weight:700; color:var(--text-light); margin-left:6px; opacity:0.8;">v23</span>
+        </div>
+      </div>
+
+      <div class="nav-right-controls">
+        <!-- BOTÃO NOVA TAREFA NA APPBAR (Conforme solicitado) -->
+        <button type="button" id="btnNovaTarefa" class="appbar-btn-new" onclick="abrirModalNovaTarefa()" title="Cadastrar nova tarefa">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Nova tarefa</span>
+        </button>
+
+        <!-- BOTÃO ENGRENAGEM DE CONFIGURAÇÕES / LIBERAR ACESSO / REGRA DE DIAS -->
+        <button id="btnMenuDrawer" class="btn-settings-gear" onclick="alternarDrawer()" title="Configurações (Liberar Acesso e Regras de Prazos)" style="display:none;">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Container Principal -->
+  <main id="appMain" class="page-container">
+
+    <!-- ======================================================== -->
+    <!-- ABA 1: DASHBOARD (CARDS) & TABELÃO -->
+    <!-- ======================================================== -->
+    <div id="viewTabelao">
+
+      <!-- DASHBOARD CARDS (Total, Em dia, Atenção, Atrasado) -->
+      <!-- CARDS KPI DE DASHBOARD (Alinhamento Simétrico) -->
+      <section class="cards-kpi-grid">
+        <!-- 1. Total de Tarefas -->
+        <div class="kpi-card" onclick="filtrarPorCard('todos')" title="Clique para exibir todas as tarefas">
+          <div class="kpi-top">
+            <span class="kpi-label">Total de Tarefas</span>
+          </div>
+          <div class="kpi-number" id="cardTotal">0</div>
+        </div>
+
+        <!-- 2. Criticidade (Pílulas Coloridas Lado a Lado Alinhadas) -->
+        <div class="kpi-card" title="Distribuição por Nível de Criticidade">
+          <div class="kpi-top">
+            <span class="kpi-label">Criticidade</span>
+          </div>
+          <div class="kpi-subgroup">
+            <div class="kpi-subitem sub-crit-alta" onclick="event.stopPropagation(); filtrarPorCard('crit-alta')" title="Filtrar Alta criticidade">
+              <span>Alta</span>
+              <span class="kpi-subnum" id="cardCritAlta">0</span>
+            </div>
+            <div class="kpi-subitem sub-crit-media" onclick="event.stopPropagation(); filtrarPorCard('crit-media')" title="Filtrar Média criticidade">
+              <span>Média</span>
+              <span class="kpi-subnum" id="cardCritMedia">0</span>
+            </div>
+            <div class="kpi-subitem sub-crit-baixa" onclick="event.stopPropagation(); filtrarPorCard('crit-baixa')" title="Filtrar Baixa criticidade">
+              <span>Baixa</span>
+              <span class="kpi-subnum" id="cardCritBaixa">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Quantidade de Concluídos -->
+        <div class="kpi-card" onclick="filtrarPorCard('concluido')" title="Clique para filtrar apenas tarefas concluídas">
+          <div class="kpi-top">
+            <span class="kpi-label">Concluídas</span>
+          </div>
+          <div class="kpi-number" id="cardConcluidas" style="color:var(--brand-primary);">0</div>
+        </div>
+      </section>
+
+      <!-- TABELÃO DE TAREFAS -->
+      <section class="table-section-card">
+        <div class="table-header-bar">
+          <div class="search-pill-box">
+            <span class="search-pill-icon">🔍</span>
+            <input type="text" id="searchInput" class="search-pill-input" placeholder="Buscar por projeto, responsável, descrição...">
+            <span class="search-shortcut-badge">Ctrl K</span>
+          </div>
+
+          <!-- Filtros de Lista: Pessoas, Status e Criticidade -->
+          <div class="table-filters-row">
+            <!-- Filtro por Pessoas (Responsável) -->
+            <select id="filterResponsavel" class="filter-pill-select" title="Filtrar por Pessoa / Responsável">
+              <option value="todos">Todas as Pessoas</option>
+            </select>
+
+            <!-- Filtro por Status da Tarefa / Prazo -->
+            <select id="filterStatus" class="filter-pill-select" title="Filtrar por Status da Tarefa">
+              <option value="todos">Todos os Status</option>
+              <option value="emdia">🟢 Em Dia</option>
+              <option value="atencao">🟡 Atenção</option>
+              <option value="atrasado">🔴 Atrasado</option>
+              <option value="concluido">✅ Concluídas</option>
+            </select>
+
+            <!-- Filtro por Nível de Criticidade -->
+            <select id="filterCriticidade" class="filter-pill-select" title="Filtrar por Nível de Criticidade">
+              <option value="todos">Todas as Criticidades</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="tasks-data-table">
+            <thead>
+              <tr>
+                <th style="width: 85px; text-align: center;" class="th-clickable" onclick="alternarOrdenacaoColuna('status')" title="Clique para ordenar por status / prazo">
+                  STATUS <span id="sortIconStatus" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 125px; text-align: center;" class="th-clickable" onclick="alternarOrdenacaoColuna('criticidade')" title="Clique para ordenar por criticidade">
+                  CRITICIDADE <span id="sortIconCrit" class="sort-column-indicator">↕</span>
+                </th>
+                <th class="th-clickable" onclick="alternarOrdenacaoColuna('nome')" title="Clique para ordenar por projeto">
+                  PROJETO <span id="sortIconNome" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 180px;" class="th-clickable" onclick="alternarOrdenacaoColuna('responsavel')" title="Clique para ordenar por responsável">
+                  RESPONSÁVEL <span id="sortIconResp" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 130px;" class="th-clickable" onclick="alternarOrdenacaoColuna('data')" title="Clique para ordenar por data de entrega">
+                  ENTREGA <span id="sortIconData" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 260px;" class="th-clickable" onclick="alternarOrdenacaoColuna('descricao')" title="Clique para ordenar por descrição">
+                  DESCRIÇÃO <span id="sortIconDesc" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 90px; text-align: center;">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaoBody">
+              <!-- Renderizado dinamicamente via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+        <div id="mobileList" class="mobile-list"></div>
+      </section>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ABA 2: CONFIGURAÇÕES (REGRAS DE PRAZO) & RESPONSÁVEIS -->
+    <!-- ======================================================== -->
+    <div id="viewAcessos" style="display:none;">
+
+      <!-- Barra de Ação Superior: Botão Voltar para Tarefas e Título -->
+      <div class="config-header-bar">
+        <button type="button" class="btn-back-header" onclick="alternarAba('tabelao')" title="Voltar para a lista de tarefas">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Voltar para tarefas</span>
+        </button>
+        <div class="config-header-title">
+          <span class="config-title-main">Configurações & Responsáveis</span>
+          <span class="config-title-sub">Gestão de regras de prazos e acessos da equipe</span>
+        </div>
+      </div>
+
+      <!-- Card de Cadastro de Novo Responsável -->
+      <section class="executive-card">
+        <div class="card-header-title">
+          <span id="formRespTitle">Cadastrar Responsável</span>
+          <span class="pill-badge pill-green">Alimenta a lista de tarefas</span>
+        </div>
+
+        <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom: 18px; line-height: 1.5;">
+          Adicione abaixo os colaboradores que aparecerão na lista de <strong>"Responsável da Tarefa"</strong>. 
+          Todos os nomes cadastrados aqui (ou direto na aba <strong>Responsaveis</strong> da planilha) ficam imediatamente disponíveis ao criar uma tarefa.
+        </p>
+
+        <form id="formResponsavel" onsubmit="submeterFormResponsavel(event)">
+          <input type="hidden" id="respId">
+          <input type="hidden" id="respEmailOriginal">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:14px; align-items:end;">
+            <div>
+              <label class="input-label" for="respNome">Nome do Responsável *</label>
+              <input type="text" id="respNome" class="system-input" placeholder="Ex: Ana Beatriz Silva" required>
+            </div>
+            <div>
+              <label class="input-label" for="respEmail">E-mail Corporativo</label>
+              <input type="email" id="respEmail" class="system-input" placeholder="Ex: ana.silva@rhbanco.com.br">
+            </div>
+            <div>
+              <label class="input-label" for="respCargo">Cargo / Área RH</label>
+              <input type="text" id="respCargo" class="system-input" placeholder="Ex: Business Partner (BP)">
+            </div>
+            <div>
+              <label class="input-label" for="respPerfil">Perfil de Acesso</label>
+              <select id="respPerfil" class="system-select">
+                <option value="Colaborador">Responsável (Edita próprias tasks)</option>
+                <option value="Administrador">Todos (Edita todas)</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="submit" class="appbar-btn-new" id="btnSalvarResp" style="height:42px; width:100%; justify-content:center;">
+                + Adicionar Responsável
+              </button>
+              <button type="button" class="btn-system-outline" id="btnCancelarResp" onclick="limparFormResponsavel()" style="display:none; height:42px;">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Lista de Responsáveis Cadastrados -->
+      <section class="executive-card">
+        <div class="card-header-title">
+          <span>Responsáveis Cadastrados (<span id="countResponsaveis">0</span>)</span>
+          <span class="pill-badge pill-equal">Governança de Edição</span>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="executive-table">
+            <thead>
+              <tr>
+                <th class="col-metric">RESPONSÁVEL</th>
+                <th>E-MAIL CORPORATIVO</th>
+                <th>ÁREA / CARGO</th>
+                <th style="text-align:center;">PERFIL DE ACESSO</th>
+                <th style="text-align:center;">TASKS ATRIBUÍDAS</th>
+                <th style="text-align:center;">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody id="usuariosAcessosBody">
+              <!-- Renderizado via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- RODAPÉ SUTIL COM O NOME DA PLATAFORMA (CONFORME SOLICITADO) -->
+    <footer class="app-subtle-footer">
+      <div class="footer-platform-text">
+        <svg class="footer-platform-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>People Analytics <strong class="footer-platform-highlight">Plataform</strong></span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: COFRE DE PRIVACIDADE RH (CRIPTOGRAFIA PONTA A PONTA) -->
+  <!-- ======================================================== -->
+  <div id="modalCofre" class="system-modal-backdrop">
+    <div class="system-modal-box" style="max-width: 480px; width: 92vw;">
+      <div class="modal-top-bar">
+        <h3 style="display:flex; align-items:center; gap:8px;">
+          <span>🔐</span> Cofre de Privacidade RH
+        </h3>
+        <button class="modal-close-icon" onclick="fecharModalCofre()">&times;</button>
+      </div>
+
+      <div class="modal-content-body" style="padding: 20px 24px;">
+        <div id="vaultBannerStatus" class="vault-info-banner locked">
+          🔒 <b>Cofre bloqueado neste navegador.</b> Digite a chave de segurança da equipe de RH para visualizar e cadastrar tarefas confidenciais.
+        </div>
+
+        <form id="formCofre" onsubmit="submeterChaveCofre(event)">
+          <!-- Alerta de Validação Visual Direto no Modal -->
+          <div id="vaultAlertMsg" class="vault-alert-box" style="display: none;"></div>
+
+          <!-- Campo 1: Chave / Senha -->
+          <div class="modal-field-group">
+            <label class="input-label" id="labelVaultPassphrase" for="vaultPassphrase">
+              Palavra-Passe / Chave da Equipe RH *
+            </label>
+            <div style="position: relative; display: flex; align-items: center;">
+              <input 
+                type="password" 
+                id="vaultPassphrase" 
+                class="system-input" 
+                placeholder="Digite a chave de segurança da equipe..." 
+                required 
+                style="padding-right: 42px;"
+              >
+              <button 
+                type="button" 
+                id="btnTogglePassphrase" 
+                onclick="alternarVisibilidadeChave('vaultPassphrase')" 
+                style="position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: 0.6;"
+                title="Mostrar/ocultar chave"
+              >
+                👁️
+              </button>
+            </div>
+            <p id="vaultHelpText" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+              🛡️ Os nomes e descrições dos projetos são criptografados com <b>AES-GCM 256 bits</b> no seu navegador. Ninguém que abrir a planilha Google conseguirá ler sem esta chave.
+            </p>
+          </div>
+
+          <!-- Campo 2: Confirmação da Chave (Obrigatório na criação / redefinição) -->
+          <div class="modal-field-group" id="groupVaultPassphraseConfirm" style="display: none;">
+            <label class="input-label" for="vaultPassphraseConfirm">
+              Confirme a Palavra-Passe *
+            </label>
+            <div style="position: relative; display: flex; align-items: center;">
+              <input 
+                type="password" 
+                id="vaultPassphraseConfirm" 
+                class="system-input" 
+                placeholder="Digite a mesma chave novamente para confirmar..." 
+                style="padding-right: 42px;"
+              >
+              <button 
+                type="button" 
+                id="btnTogglePassphraseConfirm" 
+                onclick="alternarVisibilidadeChave('vaultPassphraseConfirm')" 
+                style="position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: 0.6;"
+                title="Mostrar/ocultar confirmação"
+              >
+                👁️
+              </button>
+            </div>
+            <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+              ⚠️ <b>Atenção:</b> Esta chave deve ser guardada com segurança pela equipe. As duas digitações precisam ser exatamente iguais.
+            </p>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">
+            <input type="checkbox" id="chkLembrarChave" checked style="cursor: pointer; width: 16px; height: 16px;">
+            <label for="chkLembrarChave" style="font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; user-select: none;">
+              Lembrar chave com segurança neste navegador
+            </label>
+          </div>
+
+          <div class="modal-actions-footer" style="padding: 0; border: none; margin-top: 10px;">
+            <button type="button" class="btn-system-outline" onclick="fecharModalCofre()">Fechar</button>
+            <button type="button" id="btnLimparChave" class="btn-system-outline" onclick="limparChaveCofre()" style="display:none; color: var(--pill-red-text); border-color: var(--pill-red-border);">
+              Bloquear Cofre
+            </button>
+            <button type="submit" class="appbar-btn-new" id="btnSalvarChave">Desbloquear Cofre</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: INPUT DAS INFORMAÇÕES (NOVA / EDITAR TAREFA) -->
+  <!-- ======================================================== -->
+  <div id="modalTarefa" class="system-modal-backdrop">
+    <div class="system-modal-box">
+      <div class="modal-top-bar">
+        <h3 id="modalTarefaTitle">Nova tarefa</h3>
+        <button class="modal-close-icon" onclick="fecharModal()">&times;</button>
+      </div>
+
+      <form id="formTarefa" onsubmit="submeterFormTarefa(event)">
+        <div class="modal-content-body">
+          <input type="hidden" id="taskId">
+          <input type="hidden" id="taskEmailResponsavel">
+
+          <!-- Nome Projeto / Atividade -->
+          <div class="modal-field-group">
+            <label class="input-label" for="taskNome">
+              Nome do Projeto / Atividade *
+            </label>
+            <input type="text" id="taskNome" class="system-input" placeholder="Ex: Fechamento Folha, Renovação Benefícios..." required>
+          </div>
+
+          <!-- Responsáveis da Tarefa em Checkboxes -->
+          <div class="modal-field-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="input-label" style="margin-bottom:0;">
+                Responsáveis da Tarefa *
+              </label>
+              <button type="button" id="btnAtalhoCadastrarResp" onclick="irParaAbaResponsaveis()" style="display:none; background:none; border:none; color:var(--brand-primary); font-size:0.74rem; font-weight:700; cursor:pointer;">
+                + Cadastrar responsável
+              </button>
+            </div>
+
+            <!-- Grade de Checkboxes com os Responsáveis -->
+            <div id="boxCheckboxesResponsaveis" class="resp-checkbox-grid">
+              <!-- Renderizado dinamicamente via JS -->
+            </div>
+            <input type="hidden" id="taskResponsavelHidden" required>
+          </div>
+
+          <!-- Linha 1: Data de Entrega e Alerta Prévio lado a lado -->
+          <div class="modal-field-group modal-grid-row">
+            <div class="modal-field-col">
+              <label class="input-label" for="taskDataEntrega">
+                Data de Entrega *
+              </label>
+              <input type="date" id="taskDataEntrega" class="system-input" required>
+            </div>
+            <div class="modal-field-col">
+              <label class="input-label" for="modalRegraAmareloMax" title="Dias de antecedência para alerta amarelo exclusivo desta tarefa">
+                Alerta prévio desta tarefa (dias) 🟡
+              </label>
+              <input 
+                type="number" 
+                id="modalRegraAmareloMax" 
+                class="system-input" 
+                min="0" 
+                max="90" 
+                value="2" 
+                placeholder="Padrão: 2"
+                oninput="atualizarSimulacaoDatasRegra()"
+              >
+              <input type="hidden" id="modalRegraAmareloMin" value="0">
+            </div>
+          </div>
+
+          <!-- Linha 2: Criticidade na linha de baixo -->
+          <div class="modal-field-group">
+            <label class="input-label" for="taskCriticidade">
+              Criticidade *
+            </label>
+            <select id="taskCriticidade" class="system-select">
+              <option value="Baixa">Baixa</option>
+              <option value="Média" selected>Média</option>
+              <option value="Alta">Alta</option>
+            </select>
+          </div>
+
+          <!-- Descrição do Projeto (Sem limite de caracteres) -->
+          <div class="modal-field-group">
+            <label class="input-label" for="taskDescricao">
+              Descrição do Projeto
+            </label>
+            <textarea 
+              id="taskDescricao" 
+              class="system-input" 
+              rows="3" 
+              placeholder="Descreva detalhes, objetivos e observações da tarefa..."
+              style="resize: vertical; min-height: 68px; line-height: 1.45; padding: 10px 12px; font-family: inherit;"
+            ></textarea>
+          </div>
+
+          <!-- Status da Tarefa -->
+          <div style="margin-bottom:4px;">
+            <label class="input-label" for="taskStatus">Status</label>
+            <select id="taskStatus" class="system-select">
+              <option value="Pendente">Pendente</option>
+              <option value="Em Andamento">Em Andamento</option>
+              <option value="Concluída">Concluída</option>
+            </select>
+          </div>
+
+          <!-- Histórico de Auditoria (exibido na edição) -->
+          <div id="taskAuditInfo" style="display:none; margin-top:10px; padding:8px 12px; background:var(--pill-neutral-bg); border-radius:10px; font-size:0.72rem; color:var(--text-secondary); line-height:1.4;">
+          </div>
+        </div>
+
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-system-outline" onclick="fecharModal()">Cancelar</button>
+          <button type="submit" class="appbar-btn-new" id="btnSalvarTarefa">Salvar tarefa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CONFIRMAÇÃO DE EXCLUSÃO CUSTOMIZADA -->
+  <!-- ======================================================== -->
+  <div id="modalConfirmacao" class="system-modal-backdrop">
+    <div class="system-modal-box confirm-modal-box" style="max-width:420px; width:92vw;">
+      <div class="confirm-modal-body" style="padding:28px 24px 22px 24px; text-align:center; display:flex; flex-direction:column; align-items:center;">
+        <div class="confirm-icon-circle" style="width:52px; height:52px; border-radius:50%; background:var(--pill-red-bg); color:var(--pill-red-text); border:1px solid var(--pill-red-border); display:flex; align-items:center; justify-content:center; margin:0 auto 16px auto; flex-shrink:0;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </div>
+        <h3 id="confirmModalTitle" class="confirm-modal-title" style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin-bottom:8px; text-align:center;">Excluir tarefa?</h3>
+        <p id="confirmModalText" class="confirm-modal-desc" style="font-size:0.9rem; color:var(--text-secondary); line-height:1.5; text-align:center;">
+          Tem certeza que deseja excluir esta tarefa? Esta ação removerá o registro da planilha e não poderá ser desfeita.
+        </p>
+      </div>
+      <div class="modal-actions-footer confirm-modal-footer" style="justify-content:center; gap:12px;">
+        <button type="button" class="btn-system-outline" onclick="fecharModalConfirmacao()" style="min-width:135px; height:40px; padding:8px 18px; border-radius:9999px; font-size:0.86rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center;">Cancelar</button>
+        <button type="button" class="appbar-btn-new btn-system-danger" id="btnConfirmarExclusao" onclick="executarConfirmacaoExclusao()" style="min-width:135px; height:40px; padding:8px 18px; border-radius:9999px; font-size:0.86rem; font-weight:700; background:var(--pill-red-text); color:#ffffff; border:none; box-shadow:0 2px 6px rgba(220,38,38,0.25); display:inline-flex; align-items:center; justify-content:center;">Sim, excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- OVERLAY DE LOADING (CARREGANDO / SALVANDO / EXCLUINDO) -->
+  <!-- ======================================================== -->
+  <div id="loadingOverlay" class="system-loading-backdrop">
+    <div class="system-loading-box">
+      <div class="system-spinner"></div>
+      <span id="loadingText" class="system-loading-text">Sincronizando com a planilha...</span>
+    </div>
+  </div>
+
+  <!-- Container de Toasts -->
+  <div id="toastContainer" class="system-toast-container"></div>
+
+  <!-- Script com a Lógica do Frontend -->
+  <script>
+  /**
+   * =========================================================================
+   * GESTÃO DE TAREFAS RH CORPORATIVO - SYSTEM DESIGN MINIMALISTA
+   * Botão "+ Nova tarefa" na Appbar & Dashboard com 4 Cards (Versão 23)
+   * =========================================================================
+   */
+
+  const AppState = {
+    versao: 'v23',
+    tarefas: [],
+    tarefasRaw: [],
+    vaultCanary: '',
+    vaultDesbloqueado: false,
+    vaultCryptoKey: null,
+    acaoPendenteAposDesbloqueio: null,
+    usuarios: [],
+    usuarioLogado: null,
+    idSessaoLog: '',
+    regrasPrazo: {
+      diasAtencaoMin: 0,
+      diasAtencaoMax: 2
+    },
+    filtros: {
+      busca: '',
+      responsavel: 'todos',
+      status: 'todos',
+      criticidade: 'todos',
+      ordenacao: 'dataAsc'
+    },
+    abaAtiva: 'tabelao',
+    darkMode: false
+  };
+
+  /**
+   * =========================================================================
+   * COFRE DE CRIPTOGRAFIA CLIENT-SIDE (ZERO-KNOWLEDGE / AES-GCM 256 bits)
+   * =========================================================================
+   */
+  const CryptoVault = {
+    STORAGE_KEY: 'rh_corp_vault_key',
+    CANARY_TEXT: 'RH_VAULT_VERIFIED_OK_2026',
+    APP_SALT: new TextEncoder().encode('rh_corp_banco_secure_vault_salt_v1'),
+
+    async derivarChave(senha) {
+      if (!senha) return null;
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(senha),
+        { name: 'PBKDF2' },
+        false,
+        ['deriveKey']
+      );
+      return await window.crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: this.APP_SALT,
+          iterations: 100000,
+          hash: 'SHA-256'
+        },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    },
+
+    async criptografar(textoPlano, cryptoKey) {
+      if (!textoPlano || typeof textoPlano !== 'string') return textoPlano;
+      if (!cryptoKey) return textoPlano;
+      try {
+        const enc = new TextEncoder();
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const encrypted = await window.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: iv },
+          cryptoKey,
+          enc.encode(textoPlano)
+        );
+        const toHex = (buf) => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        return `ENC:v1:${toHex(iv)}:${toHex(encrypted)}`;
+      } catch (e) {
+        console.error('Erro ao criptografar:', e);
+        return textoPlano;
+      }
+    },
+
+    async descriptografar(textoCifrado, cryptoKey) {
+      if (!textoCifrado || typeof textoCifrado !== 'string') return textoCifrado;
+      if (!textoCifrado.startsWith('ENC:v1:')) return textoCifrado;
+      if (!cryptoKey) return null;
+
+      try {
+        const parts = textoCifrado.split(':');
+        if (parts.length < 4) return textoCifrado;
+        const fromHex = (hex) => new Uint8Array(hex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+        const iv = fromHex(parts[2]);
+        const data = fromHex(parts[3]);
+
+        const decrypted = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: iv },
+          cryptoKey,
+          data
+        );
+        return new TextDecoder().decode(decrypted);
+      } catch (e) {
+        return null;
+      }
+    },
+
+    salvarChaveArmazenada(senha) {
+      try {
+        if (senha) localStorage.setItem(this.STORAGE_KEY, senha);
+        else localStorage.removeItem(this.STORAGE_KEY);
+      } catch (e) {}
+    },
+
+    obterChaveArmazenada() {
+      try {
+        return localStorage.getItem(this.STORAGE_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+  };
+
+  async function validarChaveContraCanary(key) {
+    if (!key) return false;
+    // 1. Testa contra o token canary gravado no sistema
+    if (AppState.vaultCanary) {
+      const dec = await CryptoVault.descriptografar(AppState.vaultCanary, key);
+      return dec === CryptoVault.CANARY_TEXT;
+    }
+    // 2. Se não houver canary, testa se consegue abrir a primeira tarefa criptografada existente
+    const encExemplo = (AppState.tarefasRaw || []).find(t => String(t.nome || '').startsWith('ENC:v1:'));
+    if (encExemplo) {
+      const test = await CryptoVault.descriptografar(encExemplo.nome, key);
+      return test !== null;
+    }
+    // 3. Primeira vez em folha limpa
+    return true;
+  }
+
+  async function aplicarDescriptografiaTarefas() {
+    if (!AppState.tarefasRaw || AppState.tarefasRaw.length === 0) {
+      AppState.tarefas = [];
+      return;
+    }
+
+    const key = AppState.vaultCryptoKey;
+    const tarefasDec = [];
+
+    for (let i = 0; i < AppState.tarefasRaw.length; i++) {
+      const t = { ...AppState.tarefasRaw[i] };
+      const nomeEnc = String(t.nome || '').startsWith('ENC:v1:');
+      const descEnc = String(t.descricao || '').startsWith('ENC:v1:');
+
+      if (key) {
+        const decNome = await CryptoVault.descriptografar(t.nome, key);
+        const decDesc = await CryptoVault.descriptografar(t.descricao, key);
+
+        if (decNome !== null) {
+          t.nome = decNome;
+          t._nomeDescriptografado = true;
+        } else if (nomeEnc) {
+          t._bloqueado = true;
+        }
+
+        if (decDesc !== null) {
+          t.descricao = decDesc;
+          t._descDescriptografada = true;
+        } else if (descEnc) {
+          t._bloqueado = true;
+        }
+      } else {
+        if (nomeEnc || descEnc) {
+          t._bloqueado = true;
+        }
+      }
+
+      tarefasDec.push(t);
+    }
+
+    AppState.tarefas = tarefasDec;
+  }
+
+  async function tentarInicializarCofreAutomatico() {
+    const salva = CryptoVault.obterChaveArmazenada();
+    if (salva) {
+      try {
+        const key = await CryptoVault.derivarChave(salva);
+        const valido = await validarChaveContraCanary(key);
+        if (valido) {
+          AppState.vaultCryptoKey = key;
+          AppState.vaultDesbloqueado = true;
+        } else {
+          // Senha em cache não é válida para os dados atuais (por exemplo, após troca de senha)
+          AppState.vaultCryptoKey = null;
+          AppState.vaultDesbloqueado = false;
+        }
+      } catch (e) {
+        AppState.vaultCryptoKey = null;
+        AppState.vaultDesbloqueado = false;
+      }
+    } else {
+      AppState.vaultCryptoKey = null;
+      AppState.vaultDesbloqueado = false;
+    }
+    atualizarStatusCofreUI();
+  }
+
+  function atualizarStatusCofreUI() {
+    const btn = document.getElementById('btnVaultLock');
+    const icon = document.getElementById('vaultStatusIcon');
+    const label = document.getElementById('vaultStatusText');
+    const banner = document.getElementById('vaultBannerStatus');
+    const btnLimpar = document.getElementById('btnLimparChave');
+    const btnSalvar = document.getElementById('btnSalvarChave');
+    const passInput = document.getElementById('vaultPassphrase');
+    const labelPass = document.getElementById('labelVaultPassphrase');
+    const groupConfirm = document.getElementById('groupVaultPassphraseConfirm');
+    const confirmInput = document.getElementById('vaultPassphraseConfirm');
+
+    const isCriacao = !AppState.vaultCanary;
+
+    if (groupConfirm) {
+      groupConfirm.style.display = isCriacao ? 'block' : 'none';
+    }
+    if (confirmInput) {
+      confirmInput.required = isCriacao;
+      if (!isCriacao) confirmInput.value = '';
+    }
+
+    if (AppState.vaultDesbloqueado) {
+      if (btn) {
+        btn.className = 'btn-vault-status unlocked';
+        btn.title = 'Cofre de Privacidade RH: Desbloqueado';
+      }
+      if (icon) icon.textContent = '🔓';
+      if (label) label.textContent = 'Cofre Ativo';
+      if (labelPass) labelPass.textContent = 'Palavra-Passe da Equipe RH *';
+      if (banner) {
+        banner.className = 'vault-info-banner unlocked';
+        banner.innerHTML = '🟢 <b>Cofre desbloqueado neste navegador.</b> Nomes e descrições confidenciais estão visíveis e protegidos com criptografia AES-256 bits.';
+      }
+      if (btnLimpar) btnLimpar.style.display = 'inline-flex';
+      if (btnSalvar) btnSalvar.textContent = 'Atualizar Chave';
+      if (passInput) passInput.value = CryptoVault.obterChaveArmazenada();
+    } else {
+      if (btn) {
+        btn.className = 'btn-vault-status locked';
+        btn.title = 'Cofre de Privacidade RH: Bloqueado (Clique para desbloquear)';
+      }
+      if (icon) icon.textContent = '🔒';
+      if (label) label.textContent = 'Cofre RH';
+      if (btnLimpar) btnLimpar.style.display = 'none';
+      if (passInput) passInput.value = '';
+
+      if (isCriacao) {
+        if (labelPass) labelPass.textContent = 'Criar Nova Chave da Equipe RH *';
+        if (banner) {
+          banner.className = 'vault-info-banner locked';
+          banner.innerHTML = '🔒 <b>Configuração Inicial do Cofre RH.</b> Crie a palavra-passe que protegerá as tarefas confidenciais. <b>Digite duas vezes</b> para confirmar.';
+        }
+        if (btnSalvar) btnSalvar.textContent = 'Definir Chave e Ativar Cofre';
+      } else {
+        if (labelPass) labelPass.textContent = 'Palavra-Passe da Equipe RH *';
+        if (banner) {
+          banner.className = 'vault-info-banner locked';
+          banner.innerHTML = '🔒 <b>Cofre bloqueado neste navegador.</b> Digite a palavra-passe da equipe de RH para visualizar e cadastrar tarefas confidenciais.';
+        }
+        if (btnSalvar) btnSalvar.textContent = 'Desbloquear Cofre';
+      }
+    }
+  }
+
+  function exibirAlertaCofre(mensagem, tipo = 'danger') {
+    const el = document.getElementById('vaultAlertMsg');
+    if (!el) return;
+    el.className = `vault-alert-box ${tipo}`;
+    const icon = tipo === 'success' ? '✅' : (tipo === 'warning' ? '⚠️' : '❌');
+    el.innerHTML = `<span>${icon}</span> <span>${mensagem}</span>`;
+    el.style.display = 'flex';
+  }
+
+  function limparAlertaCofre() {
+    const el = document.getElementById('vaultAlertMsg');
+    if (el) el.style.display = 'none';
+    const in1 = document.getElementById('vaultPassphrase');
+    const in2 = document.getElementById('vaultPassphraseConfirm');
+    if (in1) in1.classList.remove('input-error-border');
+    if (in2) in2.classList.remove('input-error-border');
+  }
+
+  function abrirModalCofre() {
+    limparAlertaCofre();
+    atualizarStatusCofreUI();
+    const modal = document.getElementById('modalCofre');
+    if (modal) modal.classList.add('active');
+    setTimeout(() => {
+      const inPass = document.getElementById('vaultPassphrase');
+      if (inPass && !AppState.vaultDesbloqueado) inPass.focus();
+    }, 80);
+  }
+
+  function fecharModalCofre(cancelarPendente = true) {
+    if (cancelarPendente) {
+      AppState.acaoPendenteAposDesbloqueio = null;
+    }
+    limparAlertaCofre();
+    const modal = document.getElementById('modalCofre');
+    if (modal) modal.classList.remove('active');
+  }
+
+  function alternarVisibilidadeChave(inputId) {
+    const targetId = inputId || 'vaultPassphrase';
+    const inPass = document.getElementById(targetId);
+    if (!inPass) return;
+    inPass.type = inPass.type === 'password' ? 'text' : 'password';
+  }
+
+  async function submeterChaveCofre(e) {
+    if (e) e.preventDefault();
+    limparAlertaCofre();
+
+    const passInput = document.getElementById('vaultPassphrase');
+    const confirmInput = document.getElementById('vaultPassphraseConfirm');
+    const pass = (passInput?.value || '').trim();
+    const confirm = (confirmInput?.value || '').trim();
+    const isCriacao = !AppState.vaultCanary;
+
+    if (!pass) {
+      exibirAlertaCofre('Por favor, digite a palavra-passe da equipe.', 'warning');
+      passInput?.focus();
+      return;
+    }
+
+    // Regra de segurança: na criação da chave, exige digitar duas vezes idênticas
+    if (isCriacao) {
+      if (pass.length < 4) {
+        exibirAlertaCofre('A palavra-passe precisa ter no mínimo 4 caracteres.', 'warning');
+        passInput?.classList.add('input-error-border');
+        passInput?.focus();
+        return;
+      }
+      if (!confirm) {
+        exibirAlertaCofre('Por favor, digite a mesma senha no campo de confirmação.', 'warning');
+        confirmInput?.classList.add('input-error-border');
+        confirmInput?.focus();
+        return;
+      }
+      if (pass !== confirm) {
+        exibirAlertaCofre('As senhas digitadas não coincidem! Digite exatamente a mesma chave nos dois campos.', 'danger');
+        passInput?.classList.add('input-error-border');
+        confirmInput?.classList.add('input-error-border');
+        mostrarToast('As senhas digitadas não coincidem!', 'danger');
+        if (confirmInput) {
+          confirmInput.focus();
+          confirmInput.select();
+        }
+        return;
+      }
+    }
+
+    mostrarLoading('Validando chave de segurança...');
+    try {
+      const key = await CryptoVault.derivarChave(pass);
+
+      // Se já existia um canário salvo no sistema, valida se a chave digitada confere
+      if (AppState.vaultCanary) {
+        const valido = await validarChaveContraCanary(key);
+        if (!valido) {
+          ocultarLoading();
+          exibirAlertaCofre('Palavra-passe incorreta! Por favor, confirme a chave da equipe de RH.', 'danger');
+          passInput?.classList.add('input-error-border');
+          passInput?.focus();
+          passInput?.select();
+          mostrarToast('Palavra-passe incorreta!', 'danger');
+          return;
+        }
+      }
+
+      // Se for a primeira vez que a equipe define a chave, grava o token verificador (Canary)
+      if (!AppState.vaultCanary) {
+        const novoCanary = await CryptoVault.criptografar(CryptoVault.CANARY_TEXT, key);
+        AppState.vaultCanary = novoCanary;
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run.salvarCanaryVault(novoCanary, AppState.usuarioLogado?.email || '');
+        } else {
+          try { localStorage.setItem('mock_vault_canary', novoCanary); } catch (e) {}
+        }
+      }
+
+      AppState.vaultCryptoKey = key;
+      AppState.vaultDesbloqueado = true;
+
+      const lembrar = document.getElementById('chkLembrarChave')?.checked ?? true;
+      if (lembrar) {
+        CryptoVault.salvarChaveArmazenada(pass);
+      } else {
+        CryptoVault.salvarChaveArmazenada('');
+      }
+
+      await aplicarDescriptografiaTarefas();
+      atualizarDashboardCards();
+      renderizarTabelao();
+      renderizarTelaAcessos();
+      atualizarStatusCofreUI();
+      ocultarLoading();
+
+      // Aviso de sucesso claro e evidente:
+      const msgSucesso = isCriacao 
+        ? 'Senha salva com sucesso! Cofre RH ativado.' 
+        : 'Palavra-passe correta! Cofre desbloqueado com sucesso.';
+      exibirAlertaCofre(msgSucesso, 'success');
+      mostrarToast(msgSucesso, 'success');
+
+      setTimeout(() => {
+        const pendente = AppState.acaoPendenteAposDesbloqueio;
+        fecharModalCofre(false);
+        AppState.acaoPendenteAposDesbloqueio = null;
+        if (pendente) {
+          if (pendente.tipo === 'novaTarefa') {
+            abrirModalNovaTarefa();
+          } else if (pendente.tipo === 'editar') {
+            abrirModalEdicao(pendente.id);
+          }
+        }
+      }, 1000);
+
+    } catch (err) {
+      ocultarLoading();
+      exibirAlertaCofre('Erro ao processar chave: ' + err.message, 'danger');
+      mostrarToast('Erro ao validar chave: ' + err.message, 'danger');
+    }
+  }
+
+  async function limparChaveCofre() {
+    CryptoVault.salvarChaveArmazenada('');
+    AppState.vaultCryptoKey = null;
+    AppState.vaultDesbloqueado = false;
+    await aplicarDescriptografiaTarefas();
+    atualizarDashboardCards();
+    renderizarTabelao();
+    renderizarTelaAcessos();
+    atualizarStatusCofreUI();
+    fecharModalCofre();
+    mostrarToast('🔒 Cofre bloqueado e chave removida deste navegador.', 'info');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    inicializarTema();
+    configurarEventosUI();
+    carregarDadosIniciais();
+  });
+
+  /**
+   * MODO NOTURNO / CLARO
+   */
+  function inicializarTema() {
+    try {
+      localStorage.removeItem('rh_tasks_theme');
+    } catch (e) {}
+  }
+
+  function alternarModoEscuro() {
+    ativarModoEscuro(!document.body.classList.contains('dark-mode'));
+  }
+
+  function ativarModoEscuro(ativar) {
+    AppState.darkMode = ativar;
+    if (ativar) {
+      document.body.classList.add('dark-mode');
+    } else {
+      document.body.classList.remove('dark-mode');
+    }
+  }
+
+  /**
+   * CONFIGURAÇÃO DE EVENTOS DE INTERFACE
+   */
+  function configurarEventosUI() {
+    const btnNovaTarefa = document.getElementById('btnNovaTarefa');
+    if (btnNovaTarefa) {
+      btnNovaTarefa.addEventListener('click', (e) => {
+        e.preventDefault();
+        abrirModalNovaTarefa();
+      });
+    }
+
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        AppState.filtros.busca = (e.target.value || '').trim().toLowerCase();
+        renderizarTabelao();
+      });
+    }
+
+    const filterResponsavel = document.getElementById('filterResponsavel');
+    if (filterResponsavel) {
+      filterResponsavel.addEventListener('change', (e) => {
+        AppState.filtros.responsavel = e.target.value;
+        renderizarTabelao();
+      });
+    }
+
+    const filterStatus = document.getElementById('filterStatus');
+    if (filterStatus) {
+      filterStatus.addEventListener('change', (e) => {
+        AppState.filtros.status = e.target.value;
+        renderizarTabelao();
+      });
+    }
+
+    const filterCriticidade = document.getElementById('filterCriticidade');
+    if (filterCriticidade) {
+      filterCriticidade.addEventListener('change', (e) => {
+        AppState.filtros.criticidade = e.target.value;
+        renderizarTabelao();
+      });
+    }
+
+    const sortOrder = document.getElementById('sortOrder');
+    if (sortOrder) {
+      sortOrder.addEventListener('change', (e) => {
+        AppState.filtros.ordenacao = e.target.value;
+        atualizarIconesOrdenacao();
+        renderizarTabelao();
+      });
+    }
+
+    // Atalho de teclado Ctrl + K para focar na busca
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const sInput = document.getElementById('searchInput');
+        if (sInput) {
+          sInput.focus();
+          sInput.select();
+        }
+      }
+    });
+
+
+    // Limpa alertas de erro do cofre assim que o usuário digita
+    const inVaultPass = document.getElementById('vaultPassphrase');
+    const inVaultConfirm = document.getElementById('vaultPassphraseConfirm');
+    if (inVaultPass) inVaultPass.addEventListener('input', limparAlertaCofre);
+    if (inVaultConfirm) inVaultConfirm.addEventListener('input', limparAlertaCofre);
+  }
+
+  function mostrarLoading(texto) {
+    const overlay = document.getElementById('loadingOverlay');
+    const txt = document.getElementById('loadingText');
+    if (txt) txt.textContent = texto || 'Sincronizando com a planilha...';
+    if (overlay) overlay.classList.add('active');
+  }
+
+  function ocultarLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.classList.remove('active');
+  }
+
+  /**
+   * Exibe a tela de Acesso Negado estilizada e oculta o cabeçalho e ferramenta
+   */
+  function exibirTelaAcessoNegado(mensagem, email) {
+    const header = document.getElementById('appHeader');
+    const main = document.getElementById('appMain');
+    const screenDenied = document.getElementById('screenAccessDenied');
+    const descEl = document.getElementById('accessDeniedDesc');
+    const emailEl = document.getElementById('accessDeniedUserEmail');
+
+    if (header) header.style.display = 'none';
+    if (main) main.style.display = 'none';
+    if (descEl && mensagem) descEl.textContent = mensagem;
+    if (emailEl) {
+      emailEl.textContent = email ? `Conta conectada: ${email}` : 'Conta corporativa sem permissão concedida';
+    }
+    if (screenDenied) {
+      screenDenied.style.display = 'flex';
+    }
+  }
+
+  /**
+   * CARREGA DADOS DIRETO DO GOOGLE SHEETS
+   */
+  function carregarDadosIniciais() {
+    if (AppState.usuarios.length === 0) {
+      const mockInicial = gerarDadosMock();
+      AppState.usuarios = mockInicial.usuarios;
+      AppState.usuarioLogado = mockInicial.usuarioLogado;
+      preencherSelectsUsuarios();
+      atualizarUsuarioLogadoUI();
+    }
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading('Carregando tarefas...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          ocultarLoading();
+          tratarDadosRecebidos(res);
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          const msgErro = (err && err.message) ? err.message : String(err);
+          exibirTelaAcessoNegado('Erro ao conectar com a planilha: ' + msgErro, '');
+        })
+        .obterDadosIniciais();
+    } else {
+      const mock = gerarDadosMock();
+      tratarDadosRecebidos(mock);
+    }
+  }
+
+  async function tratarDadosRecebidos(res) {
+    if (!res || !res.sucesso) {
+      if (res && res.acessoNegado) {
+        exibirTelaAcessoNegado(
+          'Você não possui permissão para visualizar o painel de tarefas de RH. Caso necessite de acesso, solicite autorização aos administradores responsáveis.',
+          (res.usuarioLogado && res.usuarioLogado.email) ? res.usuarioLogado.email : ''
+        );
+        return;
+      }
+      const msgFalha = (res && res.mensagem) || 'Falha ao carregar dados da planilha.';
+      exibirTelaAcessoNegado(msgFalha, (res && res.usuarioLogado && res.usuarioLogado.email) ? res.usuarioLogado.email : '');
+      return;
+    }
+
+    AppState.tarefasRaw = res.tarefas || [];
+    AppState.vaultCanary = res.vaultCanary || '';
+    if (!AppState.vaultCanary) {
+      try { AppState.vaultCanary = localStorage.getItem('mock_vault_canary') || ''; } catch (e) {}
+    }
+    await tentarInicializarCofreAutomatico();
+    await aplicarDescriptografiaTarefas();
+
+    if (res.usuarios && res.usuarios.length > 0) {
+      AppState.usuarios = res.usuarios;
+    }
+    AppState.usuarioLogado = res.usuarioLogado || (AppState.usuarios[0] || null);
+    if (res.idSessaoLog) AppState.idSessaoLog = res.idSessaoLog;
+    if (res.regrasPrazo) {
+      AppState.regrasPrazo = {
+        diasAtencaoMin: Number(res.regrasPrazo.diasAtencaoMin ?? 0),
+        diasAtencaoMax: Number(res.regrasPrazo.diasAtencaoMax ?? 2)
+      };
+    }
+    
+    // Visão padrão ao abrir o painel: "todos" para ver o painel geral da equipe
+    AppState.filtros.responsavel = 'todos';
+
+    preencherSelectsUsuarios();
+    atualizarUsuarioLogadoUI();
+    atualizarTextosRegrasPrazoUI();
+    atualizarDashboardCards();
+    atualizarIconesOrdenacao();
+    renderizarTabelao();
+    renderizarTelaAcessos();
+  }
+
+  function preencherSelectsUsuarios() {
+    const filterSelect = document.getElementById('filterResponsavel');
+    if (filterSelect) {
+      filterSelect.innerHTML = '<option value="todos">Todas as Pessoas</option>';
+      AppState.usuarios.forEach(u => {
+        const nomeLimpo = String(u.nome || '').trim();
+        if (nomeLimpo) {
+          filterSelect.innerHTML += `<option value="${escapeHtml(nomeLimpo)}">${escapeHtml(nomeLimpo)}</option>`;
+        }
+      });
+      filterSelect.value = AppState.filtros.responsavel || 'todos';
+    }
+  }
+
+  function isUsuarioApenasLeitura(email, nome) {
+    const u = AppState.usuarioLogado;
+    if (u && u.perfil === 'Visualizador') return true;
+    return false;
+  }
+
+  function isSuperAdminGustavo() {
+    const u = AppState.usuarioLogado;
+    if (!u) return typeof google === 'undefined';
+    if (u.perfil === 'Administrador') return true;
+
+    const email = String(u.email || '').toLowerCase().trim();
+    const nome = String(u.nome || '').toLowerCase().trim();
+    const admins = [
+      'gustavo_joaquim@carrefour.com',
+      'jessica_matos@carrefour.com',
+      'jessica_pinto_3@carrefour.com',
+      'cristiane_oshiro@carrefour.com',
+      'roniel_varnei_viana_1@atacadao.com.br',
+      'brjgu029'
+    ];
+    for (let i = 0; i < admins.length; i++) {
+      if (email.indexOf(admins[i]) !== -1) return true;
+    }
+    if (nome.indexOf('gustavo') !== -1 || nome.indexOf('jessica') !== -1 || nome.indexOf('cris') !== -1 || nome.indexOf('roniel') !== -1) return true;
+    return typeof google === 'undefined';
+  }
+
+  function atualizarUsuarioLogadoUI() {
+    const avatar = document.getElementById('activeUserAvatar');
+    const filterResp = document.getElementById('filterResponsavel');
+    const btnDrawer = document.getElementById('btnMenuDrawer');
+    const btnAtalhoResp = document.getElementById('btnAtalhoCadastrarResp');
+    const btnNova = document.getElementById('btnNovaTarefa');
+    const u = AppState.usuarioLogado;
+    const isLeitura = u && isUsuarioApenasLeitura(u.email, u.nome);
+    const podeVerResponsaveis = isSuperAdminGustavo();
+
+    // Se for perfil somente leitura (Gustavo / Cris), oculta o botão de criar nova tarefa
+    if (btnNova) btnNova.style.display = isLeitura ? 'none' : 'inline-flex';
+
+    if (btnDrawer) btnDrawer.style.display = podeVerResponsaveis ? 'flex' : 'none';
+    if (btnAtalhoResp) btnAtalhoResp.style.display = podeVerResponsaveis ? 'inline-block' : 'none';
+
+    if (filterResp) {
+      filterResp.value = AppState.filtros.responsavel || 'todos';
+    }
+
+    if (AppState.filtros.responsavel === 'todos') {
+      if (avatar) avatar.textContent = 'TD';
+      return;
+    }
+    const uFiltro = AppState.usuarios.find(x => x.nome === AppState.filtros.responsavel);
+    if (avatar) avatar.textContent = obterIniciais(uFiltro ? uFiltro.nome : AppState.filtros.responsavel);
+  }
+
+  function formatarNomeCurto(nome) {
+    if (!nome) return '';
+    // Suporte a múltiplos responsáveis separados por vírgula
+    const lista = String(nome).split(',').map(s => s.trim()).filter(Boolean);
+    if (lista.length > 1) {
+      const primeirosNomes = lista.map(n => n.split(/\s+/)[0]);
+      return primeirosNomes.join(', ');
+    }
+    const partes = String(nome).trim().split(/\s+/);
+    if (partes.length <= 2) return partes.join(' ');
+    return partes[0] + ' ' + partes[1];
+  }
+
+  /**
+   * CÁLCULO DE PRAZOS E CORES
+   * - Amarela entre diasAtencaoMin e diasAtencaoMax
+   * - Verde mais de diasAtencaoMax dias
+   * - Vermelha atrasado (< diasAtencaoMin)
+   */
+  function calcularStatusPrazo(dataEntregaStr, statusTarefa, alertaDiasTarefa) {
+    if (statusTarefa === 'Concluída') {
+      return {
+        tipo: 'concluido',
+        dias: 0,
+        dotClass: 'dot-gray',
+        textoPrazo: 'Concluída'
+      };
+    }
+
+    if (!dataEntregaStr) {
+      return {
+        tipo: 'sem_data',
+        dias: 999,
+        dotClass: 'dot-green',
+        textoPrazo: 'Sem data definida'
+      };
+    }
+
+    const partes = String(dataEntregaStr).split('-');
+    if (partes.length !== 3) {
+      return {
+        tipo: 'invalido',
+        dias: 999,
+        dotClass: 'dot-green',
+        textoPrazo: dataEntregaStr
+      };
+    }
+
+    const ano = parseInt(partes[0], 10);
+    const mes = parseInt(partes[1], 10) - 1;
+    const dia = parseInt(partes[2], 10);
+
+    const dataEntrega = new Date(ano, mes, dia, 23, 59, 59);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const diffTempo = dataEntrega.getTime() - hoje.getTime();
+    const diffDias = Math.floor(diffTempo / (1000 * 60 * 60 * 24));
+
+    const minAtencao = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMin) ?? 0);
+    // Se a tarefa individual possui seu próprio alerta prévio definido, usa o dela; caso contrário, usa a regra geral
+    let maxAtencao = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMax) ?? 2);
+    if (alertaDiasTarefa !== undefined && alertaDiasTarefa !== null && alertaDiasTarefa !== '' && !isNaN(Number(alertaDiasTarefa))) {
+      maxAtencao = Number(alertaDiasTarefa);
+    }
+
+    if (diffDias < minAtencao) {
+      const diasAtraso = Math.abs(diffDias);
+      const txtAtraso = diffDias < 0 
+        ? `${diasAtraso} ${diasAtraso === 1 ? 'dia atrasado' : 'dias atrasados'}`
+        : 'Vence hoje!';
+      return {
+        tipo: 'atrasado',
+        dias: diffDias,
+        dotClass: 'dot-red',
+        textoPrazo: txtAtraso
+      };
+    }
+
+    if (diffDias >= minAtencao && diffDias <= maxAtencao) {
+      let txt = `${diffDias} ${diffDias === 1 ? 'dia restante' : 'dias restantes'}`;
+      if (diffDias === 0) txt = 'Vence hoje!';
+      return {
+        tipo: 'atencao',
+        dias: diffDias,
+        dotClass: 'dot-yellow',
+        textoPrazo: txt
+      };
+    }
+
+    return {
+      tipo: 'emdia',
+      dias: diffDias,
+      dotClass: 'dot-green',
+      textoPrazo: `${diffDias} dias restantes`
+    };
+  }
+
+  function atualizarTextosRegrasPrazoUI() {
+    const minVal = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMin) ?? 0);
+    const maxVal = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMax) ?? 2);
+
+    const txtAtrasado = minVal === 0 ? 'Menor que 0 dias (< 0)' : `Menor que ${minVal} dias (< ${minVal})`;
+    const txtAtencao = `${minVal} a ${maxVal} dias`;
+    const txtEmDia = `Mais de ${maxVal} dias (> ${maxVal})`;
+
+    const prevVerde = document.getElementById('previewRegraVerde');
+    const prevVermelho = document.getElementById('previewRegraVermelho');
+    if (prevVerde) prevVerde.value = txtEmDia;
+    if (prevVermelho) prevVermelho.value = txtAtrasado;
+
+    const inputMin = document.getElementById('regraAmareloMin');
+    const inputMax = document.getElementById('regraAmareloMax');
+    if (inputMin) inputMin.value = minVal;
+    if (inputMax) inputMax.value = maxVal;
+    atualizarPreviewRegrasPrazo();
+    atualizarSimulacaoDatasRegra();
+  }
+
+  function formatarDataSimulacao(d) {
+    const dia = String(d.getDate()).padStart(2, '0');
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dia}/${mes}`;
+  }
+
+  function atualizarSimulacaoDatasRegra() {
+    const elHoje = document.getElementById('simDataHoje');
+    const elVerde = document.getElementById('simDataVerde');
+    const elAmarelo = document.getElementById('simDataAmarelo');
+    const elVermelho = document.getElementById('simDataVermelho');
+    if (!elHoje || !elVerde || !elAmarelo || !elVermelho) return;
+
+    let minVal = 0;
+    let maxVal = 2;
+
+    const inMin = document.getElementById('modalRegraAmareloMin');
+    const inMax = document.getElementById('modalRegraAmareloMax');
+    if (inMin && inMax) {
+      minVal = parseInt(inMin.value, 10);
+      maxVal = parseInt(inMax.value, 10);
+      if (isNaN(minVal)) minVal = 0;
+      if (isNaN(maxVal) || maxVal < 0) maxVal = 0;
+    }
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    elHoje.textContent = formatarDataSimulacao(hoje);
+
+    const dAmareloInicio = new Date(hoje.getTime() + minVal * 24 * 60 * 60 * 1000);
+    const dAmareloFim = new Date(hoje.getTime() + maxVal * 24 * 60 * 60 * 1000);
+    elAmarelo.textContent = `${formatarDataSimulacao(dAmareloInicio)} até ${formatarDataSimulacao(dAmareloFim)} (${minVal} a ${maxVal} dias)`;
+
+    const dVerdeInicio = new Date(hoje.getTime() + (maxVal + 1) * 24 * 60 * 60 * 1000);
+    elVerde.textContent = `A partir de ${formatarDataSimulacao(dVerdeInicio)} (mais de ${maxVal} dias)`;
+
+    if (minVal === 0) {
+      const dOntem = new Date(hoje.getTime() - 1 * 24 * 60 * 60 * 1000);
+      elVermelho.textContent = `Até ontem ${formatarDataSimulacao(dOntem)} (já vencido)`;
+    } else {
+      const dLimiteAtraso = new Date(hoje.getTime() + (minVal - 1) * 24 * 60 * 60 * 1000);
+      elVermelho.textContent = `Até ${formatarDataSimulacao(dLimiteAtraso)} (menos de ${minVal} dias)`;
+    }
+  }
+
+  function atualizarPreviewRegrasPrazo() {
+    const inputMin = document.getElementById('regraAmareloMin');
+    const inputMax = document.getElementById('regraAmareloMax');
+    if (!inputMin || !inputMax) return;
+
+    let minVal = parseInt(inputMin.value, 10);
+    let maxVal = parseInt(inputMax.value, 10);
+
+    if (isNaN(minVal)) minVal = 0;
+    if (isNaN(maxVal)) maxVal = Math.max(minVal, 2);
+
+    const prevVerde = document.getElementById('previewRegraVerde');
+    const prevVermelho = document.getElementById('previewRegraVermelho');
+    if (prevVerde) prevVerde.value = `Mais de ${maxVal} dias (> ${maxVal})`;
+    if (prevVermelho) prevVermelho.value = minVal === 0 ? 'Menor que 0 dias (< 0)' : `Menor que ${minVal} dias (< ${minVal})`;
+  }
+
+  function submeterFormRegraPrazo(e) {
+    e.preventDefault();
+    if (!isSuperAdminGustavo()) {
+      mostrarToast('Apenas administradores podem alterar a regra de prazos.', 'warning');
+      return;
+    }
+
+    const minVal = parseInt(document.getElementById('regraAmareloMin').value, 10);
+    const maxVal = parseInt(document.getElementById('regraAmareloMax').value, 10);
+
+    if (isNaN(minVal) || isNaN(maxVal) || minVal < 0 || maxVal < minVal) {
+      mostrarToast('Por favor, informe valores válidos (o valor Até deve ser maior ou igual ao valor De).', 'warning');
+      return;
+    }
+
+    const novasRegras = {
+      diasAtencaoMin: minVal,
+      diasAtencaoMax: maxVal
+    };
+
+    AppState.regrasPrazo = novasRegras;
+    atualizarTextosRegrasPrazoUI();
+    atualizarDashboardCards();
+    renderizarTabelao();
+
+    const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading('Salvando regra de prazos...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          ocultarLoading();
+          if (res && res.sucesso && res.regrasPrazo) {
+            AppState.regrasPrazo = res.regrasPrazo;
+            atualizarTextosRegrasPrazoUI();
+            atualizarDashboardCards();
+            renderizarTabelao();
+          }
+          mostrarToast((res && res.mensagem) || 'Regras de prazos atualizadas com sucesso!', 'success');
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          mostrarToast('Erro ao gravar regras na planilha: ' + (err.message || err), 'danger');
+        })
+        .salvarRegrasPrazo(novasRegras, emailSolicitante);
+    } else {
+      mostrarToast('Regras de prazos salvas localmente!', 'success');
+    }
+  }
+
+  function alternarDrawer() {
+    if (!isSuperAdminGustavo()) return;
+    alternarAba(AppState.abaAtiva === 'tabelao' ? 'acessos' : 'tabelao');
+  }
+
+  /**
+   * ATUALIZAÇÃO DOS CARDS DO DASHBOARD
+   */
+  function atualizarDashboardCards() {
+    const tarefas = AppState.tarefas || [];
+    const respFiltro = AppState.filtros.responsavel;
+
+    const tarefasBase = respFiltro === 'todos'
+      ? tarefas
+      : tarefas.filter(t => {
+          const respNomes = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+          return respNomes.indexOf(respFiltro.toLowerCase()) !== -1;
+        });
+
+    let total = tarefasBase.length;
+    let emDia = 0;
+    let atencao = 0;
+    let atrasado = 0;
+    let concluido = 0;
+
+    let critAlta = 0;
+    let critMedia = 0;
+    let critBaixa = 0;
+
+    tarefasBase.forEach(t => {
+      if (t.status === 'Concluída') {
+        concluido++;
+      } else {
+        const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+        if (calc.tipo === 'emdia' || calc.tipo === 'sem_data') emDia++;
+        else if (calc.tipo === 'atencao') atencao++;
+        else if (calc.tipo === 'atrasado') atrasado++;
+      }
+
+      const c = (t.criticidade || 'Média').toLowerCase();
+      if (c === 'alta') critAlta++;
+      else if (c === 'baixa') critBaixa++;
+      else critMedia++;
+    });
+
+    const cardTotal = document.getElementById('cardTotal');
+    const cardEmDia = document.getElementById('cardEmDia');
+    const cardAtencao = document.getElementById('cardAtencao');
+    const cardAtrasado = document.getElementById('cardAtrasado');
+    const cardConcluido = document.getElementById('cardConcluido') || document.getElementById('cardConcluidas');
+
+    const cardCritAlta = document.getElementById('cardCritAlta');
+    const cardCritMedia = document.getElementById('cardCritMedia');
+    const cardCritBaixa = document.getElementById('cardCritBaixa');
+
+    if (cardTotal) cardTotal.textContent = total;
+    if (cardEmDia) cardEmDia.textContent = emDia;
+    if (cardAtencao) cardAtencao.textContent = atencao;
+    if (cardAtrasado) cardAtrasado.textContent = atrasado;
+    if (cardConcluido) cardConcluido.textContent = concluido;
+
+    if (cardCritAlta) cardCritAlta.textContent = critAlta;
+    if (cardCritMedia) cardCritMedia.textContent = critMedia;
+    if (cardCritBaixa) cardCritBaixa.textContent = critBaixa;
+  }
+
+  /**
+   * FILTRO AO CLICAR NOS CARDS DO DASHBOARD
+   */
+  function filtrarPorCard(tipo) {
+    if (tipo === 'todos') {
+      AppState.filtros.status = 'todos';
+      AppState.filtros.criticidade = 'todos';
+      AppState.filtros.busca = '';
+    } else if (tipo === 'emdia' || tipo === 'atencao' || tipo === 'atrasado') {
+      AppState.filtros.status = tipo;
+    } else if (tipo === 'concluido') {
+      AppState.filtros.status = 'Concluída';
+    } else if (tipo === 'crit-alta') {
+      AppState.filtros.criticidade = 'Alta';
+    } else if (tipo === 'crit-media') {
+      AppState.filtros.criticidade = 'Média';
+    } else if (tipo === 'crit-baixa') {
+      AppState.filtros.criticidade = 'Baixa';
+    }
+
+    const selStatus = document.getElementById('filterStatus');
+    const selCrit = document.getElementById('filterCriticidade');
+    if (selStatus) selStatus.value = AppState.filtros.status;
+    if (selCrit) selCrit.value = AppState.filtros.criticidade;
+
+    renderizarTabelao();
+  }
+
+  function alternarOrdenacaoColuna(coluna) {
+    if (coluna === 'data') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'dataAsc' ? 'dataDesc' : 'dataAsc';
+    } else if (coluna === 'nome') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'nomeAsc' ? 'nomeDesc' : 'nomeAsc';
+    } else if (coluna === 'criticidade') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'critDesc' ? 'critAsc' : 'critDesc';
+    } else if (coluna === 'status') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'statusAsc' ? 'statusDesc' : 'statusAsc';
+    } else if (coluna === 'responsavel') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'respAsc' ? 'respDesc' : 'respAsc';
+    } else if (coluna === 'descricao') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'descAsc' ? 'descDesc' : 'descAsc';
+    }
+    atualizarIconesOrdenacao();
+    renderizarTabelao();
+  }
+
+  function atualizarIconesOrdenacao() {
+    const iconData = document.getElementById('sortIconData') || document.getElementById('iconSortData');
+    const iconNome = document.getElementById('sortIconNome') || document.getElementById('iconSortNome');
+    const iconCrit = document.getElementById('sortIconCrit') || document.getElementById('iconSortCrit');
+    const iconStatus = document.getElementById('sortIconStatus') || document.getElementById('iconSortStatus');
+    const iconResp = document.getElementById('sortIconResp') || document.getElementById('iconSortResp');
+    const iconDesc = document.getElementById('sortIconDesc') || document.getElementById('iconSortDesc');
+    const ord = AppState.filtros.ordenacao;
+
+    const mapeamento = [
+      { el: iconData, asc: 'dataAsc', desc: 'dataDesc' },
+      { el: iconNome, asc: 'nomeAsc', desc: 'nomeDesc' },
+      { el: iconCrit, asc: 'critAsc', desc: 'critDesc' },
+      { el: iconStatus, asc: 'statusAsc', desc: 'statusDesc' },
+      { el: iconResp, asc: 'respAsc', desc: 'respDesc' },
+      { el: iconDesc, asc: 'descAsc', desc: 'descDesc' }
+    ];
+
+    mapeamento.forEach(item => {
+      if (!item.el) return;
+      if (ord === item.asc) {
+        item.el.textContent = '▲';
+        item.el.classList.add('sort-active');
+      } else if (ord === item.desc) {
+        item.el.textContent = '▼';
+        item.el.classList.add('sort-active');
+      } else {
+        item.el.textContent = '↕';
+        item.el.classList.remove('sort-active');
+      }
+    });
+  }
+
+  /**
+   * RENDERIZAÇÃO DO TABELÃO
+   */
+  function renderizarTabelao() {
+    const tbody = document.getElementById('tabelaoBody') || document.getElementById('tabelaoTarefasBody');
+    if (!tbody) return;
+
+    let filtradas = [...AppState.tarefas];
+
+    // 1. Filtro de Responsável
+    if (AppState.filtros.responsavel !== 'todos') {
+      const respFiltro = AppState.filtros.responsavel.toLowerCase().trim();
+      filtradas = filtradas.filter(t => {
+        const listaNomes = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+        const listaEmails = String(t.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+        return listaNomes.indexOf(respFiltro) !== -1 || listaEmails.indexOf(respFiltro) !== -1;
+      });
+    }
+
+    // 2. Filtro de Status / Farol
+    if (AppState.filtros.status !== 'todos') {
+      const st = AppState.filtros.status;
+      if (st === 'Concluída' || st === 'Pendente' || st === 'Em Andamento') {
+        filtradas = filtradas.filter(t => t.status === st);
+      } else if (st === 'emdia' || st === 'atencao' || st === 'atrasado') {
+        filtradas = filtradas.filter(t => {
+          if (t.status === 'Concluída') return false;
+          const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+          return calc.tipo === st;
+        });
+      }
+    }
+
+    // 3. Filtro de Criticidade
+    if (AppState.filtros.criticidade !== 'todos') {
+      filtradas = filtradas.filter(t => (t.criticidade || 'Média').toLowerCase() === AppState.filtros.criticidade.toLowerCase());
+    }
+
+    // 4. Filtro de Busca por texto
+    if (AppState.filtros.busca) {
+      const b = AppState.filtros.busca.toLowerCase();
+      filtradas = filtradas.filter(t =>
+        (t.nome && t.nome.toLowerCase().includes(b)) ||
+        (t.responsavel && t.responsavel.toLowerCase().includes(b)) ||
+        (t.descricao && t.descricao.toLowerCase().includes(b)) ||
+        (t.status && t.status.toLowerCase().includes(b)) ||
+        (t.criticidade && t.criticidade.toLowerCase().includes(b))
+      );
+    }
+
+    // 5. Ordenação por todas as colunas
+    const ord = AppState.filtros.ordenacao;
+    filtradas.sort((a, b) => {
+      if (ord === 'dataAsc') {
+        return (a.dataEntrega || '9999-99-99').localeCompare(b.dataEntrega || '9999-99-99');
+      } else if (ord === 'dataDesc') {
+        return (b.dataEntrega || '').localeCompare(a.dataEntrega || '');
+      } else if (ord === 'nomeAsc') {
+        return (a.nome || '').localeCompare(b.nome || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'nomeDesc') {
+        return (b.nome || '').localeCompare(a.nome || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'critDesc') {
+        const peso = { 'Alta': 3, 'Média': 2, 'Baixa': 1 };
+        return (peso[b.criticidade || 'Média'] || 0) - (peso[a.criticidade || 'Média'] || 0);
+      } else if (ord === 'critAsc') {
+        const peso = { 'Alta': 3, 'Média': 2, 'Baixa': 1 };
+        return (peso[a.criticidade || 'Média'] || 0) - (peso[b.criticidade || 'Média'] || 0);
+      } else if (ord === 'statusAsc') {
+        const pesoStatus = (t) => {
+          if (t.status === 'Concluída') return 4;
+          const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+          if (calc.tipo === 'atrasado') return 1;
+          if (calc.tipo === 'atencao') return 2;
+          return 3;
+        };
+        const diff = pesoStatus(a) - pesoStatus(b);
+        return diff !== 0 ? diff : (a.dataEntrega || '').localeCompare(b.dataEntrega || '');
+      } else if (ord === 'statusDesc') {
+        const pesoStatus = (t) => {
+          if (t.status === 'Concluída') return 4;
+          const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+          if (calc.tipo === 'atrasado') return 1;
+          if (calc.tipo === 'atencao') return 2;
+          return 3;
+        };
+        const diff = pesoStatus(b) - pesoStatus(a);
+        return diff !== 0 ? diff : (b.dataEntrega || '').localeCompare(a.dataEntrega || '');
+      } else if (ord === 'respAsc') {
+        return (a.responsavel || '').localeCompare(b.responsavel || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'respDesc') {
+        return (b.responsavel || '').localeCompare(a.responsavel || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'descAsc') {
+        return (a.descricao || '').localeCompare(b.descricao || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'descDesc') {
+        return (b.descricao || '').localeCompare(a.descricao || '', undefined, { sensitivity: 'base' });
+      }
+      return 0;
+    });
+
+    renderizarListaMobile(filtradas);
+    if (filtradas.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7">
+            <div class="table-empty-box">
+              <div style="font-size:36px; margin-bottom:8px;">📋</div>
+              <strong>Nenhuma tarefa encontrada</strong>
+              <p style="font-size:0.85rem; margin-top:4px;">Ajuste os filtros ou crie uma nova tarefa pelo botão "+ Nova tarefa" acima.</p>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    let html = '';
+    const usuarioAtual = AppState.usuarioLogado;
+
+    filtradas.forEach(tarefa => {
+      const calc = calcularStatusPrazo(tarefa.dataEntrega, tarefa.status, tarefa.alertaDias);
+      const dataFormatada = formatarDataPtBr(tarefa.dataEntrega);
+
+      let podeEditar = false;
+      if (usuarioAtual) {
+        const emailU = (usuarioAtual.email || '').toLowerCase().trim();
+        const nomeU = (usuarioAtual.nome || '').toLowerCase().trim();
+        const isSomenteLeitura = isUsuarioApenasLeitura(emailU, nomeU);
+
+        if (!isSomenteLeitura) {
+          if (usuarioAtual.perfil === 'Administrador') {
+            podeEditar = true;
+          } else {
+            const respTarefasNomes = String(tarefa.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+            const respTarefasEmails = String(tarefa.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+            const isCriador = emailU && String(tarefa.criadoPor || '').toLowerCase().trim() === emailU;
+            podeEditar = (emailU && respTarefasEmails.indexOf(emailU) !== -1) ||
+                         (nomeU && respTarefasNomes.indexOf(nomeU) !== -1) ||
+                         isCriador;
+          }
+        }
+      }
+
+      const crit = tarefa.criticidade || 'Média';
+      const critClass = crit === 'Alta' ? 'crit-alta' : (crit === 'Baixa' ? 'crit-baixa' : 'crit-media');
+
+      html += `
+        <tr class="${tarefa.status === 'Concluída' ? 'task-row-completed' : ''}">
+          <td style="text-align:center;">
+            <span class="status-dot ${calc.dotClass}" title="${escapeHtml(calc.textoPrazo)}"></span>
+          </td>
+          <td style="text-align:center;">
+            <span class="pill-badge pill-criticidade ${critClass}" style="font-size:0.72rem; padding:3px 8px;">
+              ${escapeHtml(crit)}
+            </span>
+          </td>
+          <td>
+            ${tarefa._bloqueado || String(tarefa.nome || '').startsWith('ENC:v1:') ? `
+              <span class="badge-locked-content" onclick="abrirModalCofre()" title="Clique para inserir a chave e desbloquear">
+                🔒 Conteúdo Protegido · Desbloquear
+              </span>
+            ` : `
+              <span class="task-project-name">${escapeHtml(tarefa.nome)}</span>
+            `}
+          </td>
+          <td>
+            <div class="user-cell-wrap">
+              <div class="avatar-circle-sm">${obterIniciais(tarefa.responsavel)}</div>
+              <strong>${escapeHtml(formatarNomeCurto(tarefa.responsavel))}</strong>
+            </div>
+          </td>
+          <td style="text-align:center;">
+            <div style="font-weight:700; color:var(--text-primary);">${dataFormatada}</div>
+            <div style="font-size:0.7rem; color:var(--text-muted);">${escapeHtml(calc.textoPrazo)}</div>
+          </td>
+          <td>
+            ${tarefa._bloqueado || String(tarefa.descricao || '').startsWith('ENC:v1:') ? `
+              <span class="badge-locked-content" onclick="abrirModalCofre()" title="Clique para inserir a chave e desbloquear">
+                🔒 Protegido por chave RH
+              </span>
+            ` : `
+              <div class="desc-text-clamp" title="${escapeHtml(tarefa.descricao || '')}">
+                ${escapeHtml(tarefa.descricao || '-')}
+              </div>
+            `}
+          </td>
+          <td style="text-align:center;">
+            ${podeEditar ? `
+              <div style="display:flex; justify-content:center; gap:6px;">
+                <button class="icon-btn-ghost btn-complete" onclick="alternarConclusao1Clique('${tarefa.id}')" title="${tarefa.status === 'Concluída' ? 'Reabrir tarefa' : 'Concluir tarefa'}">
+                  ${tarefa.status === 'Concluída' ? '↩️' : '✅'}
+                </button>
+                <button class="icon-btn-ghost" onclick="abrirModalEdicao('${tarefa.id}')" title="Editar tarefa">
+                  ✏️
+                </button>
+                <button class="icon-btn-ghost" onclick="confirmarExclusao('${tarefa.id}')" title="Excluir tarefa">
+                  🗑️
+                </button>
+              </div>
+            ` : `
+              <div style="display:flex; justify-content:center;">
+                <span class="icon-btn-ghost" disabled title="Bloqueado: Apenas ${escapeHtml(formatarNomeCurto(tarefa.responsavel))} ou Administrador pode editar.">
+                  🔒
+                </span>
+              </div>
+            `}
+          </td>
+        </tr>
+      `;
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  /**
+   * ABA DE RESPONSÁVEIS (CADASTRO, EDIÇÃO, EXCLUSÃO E LISTAGEM)
+   */
+  function renderizarTelaAcessos() {
+    const u = AppState.usuarioLogado;
+    const isAdminUser = u && u.perfil === 'Administrador';
+    const inputMin = document.getElementById('regraAmareloMin');
+    const inputMax = document.getElementById('regraAmareloMax');
+    const btnSalvarRegra = document.getElementById('btnSalvarRegraPrazo');
+    const avisoBloqueio = document.getElementById('avisoBloqueioRegra');
+
+    if (inputMin) inputMin.disabled = !isAdminUser;
+    if (inputMax) inputMax.disabled = !isAdminUser;
+    if (btnSalvarRegra) btnSalvarRegra.style.display = isAdminUser ? 'inline-flex' : 'none';
+    if (avisoBloqueio) avisoBloqueio.style.display = isAdminUser ? 'none' : 'block';
+
+    const tbody = document.getElementById('usuariosAcessosBody');
+    const countEl = document.getElementById('countResponsaveis');
+    if (countEl) countEl.textContent = AppState.usuarios.length;
+    if (!tbody) return;
+
+    if (AppState.usuarios.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="table-empty-box">
+              <strong>Nenhum responsável cadastrado</strong>
+              <p style="font-size:0.85rem; margin-top:4px;">Utilize o formulário acima para cadastrar os responsáveis pelas tarefas.</p>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    let html = '';
+    AppState.usuarios.forEach(user => {
+      const uNome = String(user.nome || '').trim().toLowerCase();
+      const uEmail = String(user.email || '').trim().toLowerCase();
+      const totalTasks = AppState.tarefas.filter(t => {
+        const respList = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+        const emailList = String(t.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+        return (uNome && respList.includes(uNome)) || (uEmail && emailList.includes(uEmail));
+      }).length;
+
+      const isAdmin = user.perfil === 'Administrador';
+
+      html += `
+        <tr>
+          <td>
+            <div class="user-cell-wrap">
+              <div class="avatar-circle-sm" style="background:var(--brand-primary); color:#FFF;">${obterIniciais(user.nome)}</div>
+              <div>
+                <strong>${escapeHtml(user.nome)}</strong>
+                <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(user.id)}</div>
+              </div>
+            </div>
+          </td>
+          <td>${escapeHtml(user.email || '-')}</td>
+          <td>${escapeHtml(user.cargo || 'RH')}</td>
+          <td style="text-align:center;">
+            <span class="pill-badge ${isAdmin ? 'pill-green' : 'pill-equal'}">
+              ${isAdmin ? '👥 Todos' : '👤 Responsável'}
+            </span>
+          </td>
+          <td style="text-align:center;">
+            <strong>${totalTasks}</strong>
+          </td>
+          <td style="text-align:center;">
+            <div style="display:flex; justify-content:center; gap:8px;">
+              <button class="icon-btn-ghost" onclick="editarResponsavel('${escapeHtml(user.id)}', '${escapeHtml(user.email || '')}')" title="Editar responsável">
+                ✏️
+              </button>
+              <button class="icon-btn-ghost" onclick="confirmarExclusaoResponsavel('${escapeHtml(user.id)}', '${escapeHtml(user.email || '')}', '${escapeHtml(user.nome || '')}')" title="Remover responsável">
+                🗑️
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  function submeterFormResponsavel(e) {
+    e.preventDefault();
+    const id = document.getElementById('respId').value.trim();
+    const emailOriginalEl = document.getElementById('respEmailOriginal');
+    const emailOriginal = emailOriginalEl ? emailOriginalEl.value.trim() : '';
+    const nome = document.getElementById('respNome').value.trim();
+    const email = document.getElementById('respEmail').value.trim();
+    const cargo = document.getElementById('respCargo').value.trim() || 'RH Corporativo';
+    const perfil = document.getElementById('respPerfil').value || 'Colaborador';
+
+    if (!nome) {
+      mostrarToast('Informe o nome do responsável.', 'warning');
+      return;
+    }
+
+    const dados = { id, emailOriginal, nome, email, cargo, perfil, ativo: true };
+    const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+
+    limparFormResponsavel();
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading(id ? 'Atualizando responsável...' : 'Cadastrando responsável...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          ocultarLoading();
+          if (res && res.sucesso) {
+            if (res.usuarios) {
+              AppState.usuarios = res.usuarios;
+              preencherSelectsUsuarios();
+              renderizarTelaAcessos();
+            } else {
+              carregarDadosIniciais();
+            }
+            mostrarToast(res.mensagem || 'Responsável salvo na planilha!', 'success');
+          } else {
+            mostrarToast((res && res.mensagem) || 'Erro ao salvar na planilha.', 'danger');
+          }
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          mostrarToast('Erro ao gravar na planilha: ' + (err.message || err), 'danger');
+        })
+        .salvarUsuario(dados, emailSolicitante);
+    } else {
+      if (id || emailOriginal) {
+        const idx = AppState.usuarios.findIndex(u => (emailOriginal && u.email && u.email.toLowerCase() === emailOriginal.toLowerCase()) || (id && u.id === id));
+        if (idx !== -1) AppState.usuarios[idx] = { ...AppState.usuarios[idx], ...dados };
+        mostrarToast('Responsável atualizado!', 'success');
+      } else {
+        dados.id = 'USR-' + ('00' + (AppState.usuarios.length + 1)).slice(-3);
+        AppState.usuarios.push(dados);
+        mostrarToast('Novo responsável adicionado!', 'success');
+      }
+      salvarMockLocalSeNecessario();
+      preencherSelectsUsuarios();
+      renderizarTelaAcessos();
+    }
+  }
+
+  function editarResponsavel(id, email) {
+    let user = null;
+    if (email) {
+      user = AppState.usuarios.find(u => String(u.email || '').toLowerCase() === String(email).toLowerCase());
+    }
+    if (!user && id) {
+      user = AppState.usuarios.find(u => String(u.id) === String(id));
+    }
+    if (!user) return;
+
+    document.getElementById('respId').value = user.id || '';
+    const emailOrigEl = document.getElementById('respEmailOriginal');
+    if (emailOrigEl) emailOrigEl.value = user.email || '';
+    document.getElementById('respNome').value = user.nome || '';
+    document.getElementById('respEmail').value = user.email || '';
+    document.getElementById('respCargo').value = user.cargo || '';
+    document.getElementById('respPerfil').value = user.perfil || 'Colaborador';
+
+    const titleEl = document.getElementById('formRespTitle');
+    if (titleEl) titleEl.textContent = `Editando Responsável: ${user.nome}`;
+
+    const btnSalvar = document.getElementById('btnSalvarResp');
+    if (btnSalvar) btnSalvar.textContent = 'Salvar Alterações';
+
+    const btnCancelar = document.getElementById('btnCancelarResp');
+    if (btnCancelar) btnCancelar.style.display = 'inline-flex';
+
+    document.getElementById('respNome').focus();
+  }
+
+  function limparFormResponsavel() {
+    const form = document.getElementById('formResponsavel');
+    if (form) form.reset();
+    document.getElementById('respId').value = '';
+    const emailOrigEl = document.getElementById('respEmailOriginal');
+    if (emailOrigEl) emailOrigEl.value = '';
+
+    const titleEl = document.getElementById('formRespTitle');
+    if (titleEl) titleEl.textContent = 'Cadastrar Responsável';
+
+    const btnSalvar = document.getElementById('btnSalvarResp');
+    if (btnSalvar) btnSalvar.textContent = '+ Adicionar Responsável';
+
+    const btnCancelar = document.getElementById('btnCancelarResp');
+    if (btnCancelar) btnCancelar.style.display = 'none';
+  }
+
+  function confirmarExclusaoResponsavel(id, email, nome) {
+    let user = null;
+    if (email) {
+      user = AppState.usuarios.find(u => String(u.email || '').toLowerCase() === String(email).toLowerCase());
+    }
+    if (!user && id) {
+      user = AppState.usuarios.find(u => String(u.id) === String(id));
+    }
+    if (!user) {
+      user = { id: id, email: email, nome: nome || 'Responsável' };
+    }
+
+    const labelResp = user.email ? `${user.nome} (${user.email})` : user.nome;
+
+    abrirModalConfirmacao({
+      titulo: 'Remover responsável?',
+      mensagem: `Deseja realmente remover o colaborador "${labelResp}" da lista de responsáveis?`,
+      aoConfirmar: () => {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          mostrarLoading('Removendo responsável...');
+          google.script.run
+            .withSuccessHandler((res) => {
+              ocultarLoading();
+              if (res && res.sucesso) {
+                if (res.usuarios) {
+                  AppState.usuarios = res.usuarios;
+                  preencherSelectsUsuarios();
+                  renderizarTelaAcessos();
+                } else {
+                  carregarDadosIniciais();
+                }
+                mostrarToast('Responsável removido da planilha!', 'success');
+              } else {
+                mostrarToast((res && res.mensagem) || 'Erro ao remover da planilha.', 'danger');
+              }
+            })
+            .withFailureHandler((err) => {
+              ocultarLoading();
+              mostrarToast('Erro ao remover: ' + (err.message || err), 'danger');
+            })
+            .excluirUsuario(user.id, user.email, user.nome);
+        } else {
+          AppState.usuarios = AppState.usuarios.filter(u => {
+            if (user.email && u.email) return u.email.toLowerCase() !== user.email.toLowerCase();
+            return u.id !== user.id;
+          });
+          preencherSelectsUsuarios();
+          renderizarTelaAcessos();
+          salvarMockLocalSeNecessario();
+          mostrarToast('Responsável removido!', 'success');
+        }
+      }
+    });
+  }
+
+  function irParaAbaResponsaveis() {
+    if (!isSuperAdminGustavo()) return;
+    fecharModal();
+    alternarAba('acessos');
+    setTimeout(() => {
+      const inputNome = document.getElementById('respNome');
+      if (inputNome) inputNome.focus();
+    }, 100);
+  }
+
+  function alternarAba(aba) {
+    if (aba === 'acessos' && !isSuperAdminGustavo()) {
+      aba = 'tabelao';
+    }
+    AppState.abaAtiva = aba;
+    const viewTabelao = document.getElementById('viewTabelao');
+    const viewAcessos = document.getElementById('viewAcessos');
+    const btnDrawer = document.getElementById('btnMenuDrawer');
+
+    if (aba === 'tabelao') {
+      if (viewTabelao) viewTabelao.style.display = 'block';
+      if (viewAcessos) viewAcessos.style.display = 'none';
+      if (btnDrawer) btnDrawer.classList.remove('active');
+      renderizarTabelao();
+    } else {
+      if (viewTabelao) viewTabelao.style.display = 'none';
+      if (viewAcessos) viewAcessos.style.display = 'block';
+      if (btnDrawer) btnDrawer.classList.add('active');
+      renderizarTelaAcessos();
+    }
+  }
+
+  // GESTÃO DE RESPONSÁVEIS EM CHECKBOXES NO MODAL
+  let responsaveisMarcados = [];
+
+  function obterUsuariosDisponiveisTarefa() {
+    if (!AppState.usuarios || !Array.isArray(AppState.usuarios)) return [];
+    return AppState.usuarios.filter(u => {
+      if (!u) return false;
+      const emailU = String(u.email || '').toLowerCase().trim();
+      const n = String(u.nome || '').trim().toLowerCase();
+      // Oculta apenas os administradores que não recebem tarefas (Gustavo, Cris e Roniel)
+      // Jéssica aparece normalmente como opção de responsável!
+      return emailU !== 'gustavo_joaquim@carrefour.com' &&
+             emailU !== 'cristiane_oshiro@carrefour.com' &&
+             emailU !== 'roniel_varnei_viana_1@atacadao.com.br' &&
+             n !== 'cris' && !n.startsWith('cris ');
+    });
+  }
+
+  function renderizarCheckboxesResponsaveis() {
+    try {
+      const box = document.getElementById('boxCheckboxesResponsaveis');
+      const inputHidden = document.getElementById('taskResponsavelHidden');
+      const inputEmail = document.getElementById('taskEmailResponsavel');
+      if (!box) return;
+
+      const lista = obterUsuariosDisponiveisTarefa();
+      if (!lista || !lista.length) {
+        box.innerHTML = '<span style="font-size:0.76rem; color:var(--text-light); font-style:italic;">Nenhum colaborador disponível para atribuição</span>';
+        if (inputHidden) inputHidden.value = '';
+        if (inputEmail) inputEmail.value = '';
+        return;
+      }
+
+      let h = '';
+      const nomesFinais = [];
+      const emailsFinais = [];
+
+      lista.forEach(u => {
+        const nomeCompleto = String(u && u.nome ? u.nome : '').trim();
+        if (!nomeCompleto) return;
+        const primeiroNome = nomeCompleto.split(/\s+/)[0] || nomeCompleto;
+        const isChecked = (responsaveisMarcados || []).some(r => String(r && r.nome ? r.nome : '').trim().toLowerCase() === nomeCompleto.toLowerCase());
+
+        if (isChecked) {
+          nomesFinais.push(nomeCompleto);
+          if (u.email) emailsFinais.push(String(u.email).trim());
+        }
+
+        h += `
+          <label class="resp-checkbox-label ${isChecked ? 'checked' : ''}">
+            <input 
+              type="checkbox" 
+              class="resp-checkbox-input" 
+              value="${escapeHtml(nomeCompleto)}" 
+              data-email="${escapeHtml(u.email || '')}"
+              ${isChecked ? 'checked' : ''}
+              onchange="alternarCheckboxResponsavel('${escapeHtml(nomeCompleto)}', '${escapeHtml(u.email || '')}', this.checked)"
+            >
+            <span>${escapeHtml(primeiroNome)}</span>
+          </label>
+        `;
+      });
+
+      box.innerHTML = h;
+      if (inputHidden) inputHidden.value = nomesFinais.join(', ');
+      if (inputEmail) inputEmail.value = emailsFinais.join(', ');
+    } catch (err) {
+      console.error('Erro ao renderizar checkboxes de responsáveis:', err);
+    }
+  }
+
+  function alternarCheckboxResponsavel(nome, email, isChecked) {
+    nome = String(nome || '').trim();
+    if (!nome) return;
+    if (!Array.isArray(responsaveisMarcados)) responsaveisMarcados = [];
+
+    if (isChecked) {
+      if (!responsaveisMarcados.some(r => String(r && r.nome ? r.nome : '').trim().toLowerCase() === nome.toLowerCase())) {
+        if (!email && AppState.usuarios) {
+          const uObj = AppState.usuarios.find(u => String(u && u.nome ? u.nome : '').trim().toLowerCase() === nome.toLowerCase());
+          if (uObj && uObj.email) email = uObj.email;
+        }
+        responsaveisMarcados.push({ nome, email: email || '' });
+      }
+    } else {
+      responsaveisMarcados = responsaveisMarcados.filter(r => String(r && r.nome ? r.nome : '').trim().toLowerCase() !== nome.toLowerCase());
+    }
+    renderizarCheckboxesResponsaveis();
+  }
+
+  /**
+   * MODAL TAREFA (NOVA / EDITAR)
+   */
+  function abrirModalNovaTarefa() {
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode criar tarefas.', 'warning');
+      return;
+    }
+
+    if (!AppState.vaultDesbloqueado) {
+      AppState.acaoPendenteAposDesbloqueio = { tipo: 'novaTarefa' };
+      abrirModalCofre();
+      mostrarToast('Por favor, informe a chave do Cofre RH para criar tarefas protegidas.', 'warning');
+      return;
+    }
+
+    // 1. Abre o modal imediatamente para feedback instantâneo
+    const modal = document.getElementById('modalTarefa');
+    if (modal) modal.classList.add('active');
+
+    // 2. Prepara e limpa os campos de forma protegida contra qualquer falha
+    try {
+      const titleEl = document.getElementById('modalTarefaTitle');
+      if (titleEl) titleEl.textContent = 'Nova tarefa';
+
+      const inId = document.getElementById('taskId');
+      if (inId) inId.value = '';
+
+      const inNome = document.getElementById('taskNome');
+      if (inNome) inNome.value = '';
+
+      responsaveisMarcados = [];
+      const listaDisp = obterUsuariosDisponiveisTarefa();
+      const uLogado = AppState.usuarioLogado;
+      const uLogadoNome = String(uLogado && uLogado.nome ? uLogado.nome : '').trim().toLowerCase();
+
+      // Busca inteligente: identifica o usuário logado por e-mail ou nome para marcá-lo por padrão
+      const uLogadoEmail = String(uLogado && uLogado.email ? uLogado.email : '').trim().toLowerCase();
+      const matchUsuario = listaDisp.find(u => {
+        const uEmail = String(u && u.email ? u.email : '').trim().toLowerCase();
+        const uNome = String(u && u.nome ? u.nome : '').trim().toLowerCase();
+        if (uLogadoEmail && uEmail && (uEmail === uLogadoEmail || uEmail.indexOf(uLogadoEmail.split('@')[0]) !== -1 || uLogadoEmail.indexOf(uEmail.split('@')[0]) !== -1)) {
+          return true;
+        }
+        if (uLogadoNome && uNome) {
+          const pLogado = uLogadoNome.split(/\s+/)[0];
+          const pU = uNome.split(/\s+/)[0];
+          if (pLogado && pLogado.length > 2 && pLogado === pU) return true;
+          if (uNome.indexOf(uLogadoNome) !== -1 || uLogadoNome.indexOf(uNome) !== -1) return true;
+        }
+        return false;
+      });
+
+      if (matchUsuario) {
+        responsaveisMarcados.push({
+          nome: matchUsuario.nome,
+          email: matchUsuario.email || ''
+        });
+      } else if (uLogado && uLogado.nome && !isSuperAdminGustavo()) {
+        responsaveisMarcados.push({
+          nome: uLogado.nome,
+          email: uLogado.email || ''
+        });
+      } else if (listaDisp.length > 0) {
+        responsaveisMarcados.push({
+          nome: listaDisp[0].nome || 'Responsável',
+          email: listaDisp[0].email || ''
+        });
+      }
+      renderizarCheckboxesResponsaveis();
+
+      const inData = document.getElementById('taskDataEntrega');
+      if (inData) {
+        const futuro = new Date();
+        futuro.setDate(futuro.getDate() + 3);
+        inData.value = futuro.toISOString().split('T')[0];
+      }
+
+      const selCrit = document.getElementById('taskCriticidade');
+      if (selCrit) selCrit.value = 'Média';
+
+      const inDesc = document.getElementById('taskDescricao');
+      if (inDesc) inDesc.value = '';
+
+      const selStatus = document.getElementById('taskStatus');
+      if (selStatus) selStatus.value = 'Pendente';
+
+      const auditBox = document.getElementById('taskAuditInfo');
+      if (auditBox) {
+        auditBox.style.display = 'none';
+        auditBox.innerHTML = '';
+      }
+
+      const boxRegraModal = document.getElementById('boxRegraAmareloModal');
+      const inMin = document.getElementById('modalRegraAmareloMin');
+      const inMax = document.getElementById('modalRegraAmareloMax');
+      const regras = AppState.regrasPrazo || { diasAtencaoMin: 0, diasAtencaoMax: 2 };
+      if (inMin) inMin.value = 0;
+      if (inMax) {
+        inMax.value = Number(regras.diasAtencaoMax ?? 2);
+        inMax.readOnly = false;
+        inMax.title = 'A partir de quantos dias antes da entrega esta tarefa entra em alerta amarelo';
+      }
+      if (typeof atualizarSimulacaoDatasRegra === 'function') {
+        atualizarSimulacaoDatasRegra();
+      }
+
+      setTimeout(() => {
+        const inputFoco = document.getElementById('taskNome');
+        if (inputFoco) inputFoco.focus();
+      }, 60);
+    } catch (err) {
+      console.error('Erro ao preparar formulário de nova tarefa:', err);
+    }
+  }
+
+  function abrirModalEdicao(id) {
+    const tarefa = AppState.tarefas.find(t => String(t.id) === String(id));
+    if (!tarefa) return;
+
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode editar tarefas.', 'warning');
+      return;
+    }
+
+    if (!AppState.vaultDesbloqueado || tarefa._bloqueado || String(tarefa.nome || '').startsWith('ENC:v1:')) {
+      AppState.acaoPendenteAposDesbloqueio = { tipo: 'editar', id: id };
+      abrirModalCofre();
+      mostrarToast('Por favor, desbloqueie o Cofre RH para editar esta tarefa confidencial.', 'warning');
+      return;
+    }
+
+    const isAdmin = u && u.perfil === 'Administrador';
+    
+    // Suporte a múltiplos responsáveis na checagem de permissão
+    const respTarefasNomes = String(tarefa.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+    const respTarefasEmails = String(tarefa.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+    
+    const isCriador = u && u.email && String(tarefa.criadoPor || '').toLowerCase().trim() === String(u.email).toLowerCase().trim();
+    const isDono = u && (
+      (u.email && respTarefasEmails.indexOf(String(u.email).toLowerCase().trim()) !== -1) ||
+      (u.nome && respTarefasNomes.indexOf(String(u.nome).toLowerCase().trim()) !== -1) ||
+      isCriador
+    );
+
+    if (!isAdmin && !isDono) {
+      mostrarToast(`Apenas os responsáveis atribuídos (${tarefa.responsavel}), o criador ou Administrador podem editar.`, 'danger');
+      return;
+    }
+
+    const modal = document.getElementById('modalTarefa');
+    if (modal) modal.classList.add('active');
+
+    try {
+      const titleEl = document.getElementById('modalTarefaTitle');
+      if (titleEl) titleEl.textContent = `Editar tarefa (${tarefa.id})`;
+
+      const inId = document.getElementById('taskId');
+      if (inId) inId.value = tarefa.id || '';
+
+      const inNome = document.getElementById('taskNome');
+      if (inNome) inNome.value = tarefa.nome || '';
+
+      // Popula checkboxes com os responsáveis marcados da tarefa
+      responsaveisMarcados = [];
+      const nomesArray = String(tarefa.responsavel || '').split(',').map(s => s.trim()).filter(Boolean);
+      const emailsArray = String(tarefa.emailResponsavel || '').split(',').map(s => s.trim()).filter(Boolean);
+
+      nomesArray.forEach((n, idx) => {
+        let emailFound = emailsArray[idx] || '';
+        if (!emailFound && AppState.usuarios) {
+          const uCad = AppState.usuarios.find(x => String(x && x.nome ? x.nome : '').trim().toLowerCase() === n.toLowerCase());
+          if (uCad) emailFound = uCad.email || '';
+        }
+        responsaveisMarcados.push({ nome: n, email: emailFound });
+      });
+      renderizarCheckboxesResponsaveis();
+
+      const inData = document.getElementById('taskDataEntrega');
+      if (inData) inData.value = tarefa.dataEntrega || '';
+
+      const selCritEd = document.getElementById('taskCriticidade');
+      if (selCritEd) selCritEd.value = tarefa.criticidade || 'Média';
+
+      const desc = String(tarefa.descricao || '');
+      const inDesc = document.getElementById('taskDescricao');
+      if (inDesc) inDesc.value = desc;
+
+      const selStatus = document.getElementById('taskStatus');
+      if (selStatus) selStatus.value = tarefa.status || 'Pendente';
+
+      const auditBox = document.getElementById('taskAuditInfo');
+      if (auditBox) {
+        if (tarefa.criadoPor || tarefa.criadoEm || tarefa.editadoPor || tarefa.editadoEm) {
+          auditBox.style.display = 'block';
+          auditBox.innerHTML =
+            `<div><strong>Criado por:</strong> ${escapeHtml(tarefa.criadoPor || '-')} em ${escapeHtml(tarefa.criadoEm || '-')}</div>` +
+            `<div><strong>Última edição:</strong> ${escapeHtml(tarefa.editadoPor || '-')} em ${escapeHtml(tarefa.editadoEm || '-')}</div>`;
+        } else {
+          auditBox.style.display = 'none';
+          auditBox.innerHTML = '';
+        }
+      }
+
+      const inMin = document.getElementById('modalRegraAmareloMin');
+      const inMax = document.getElementById('modalRegraAmareloMax');
+      const regras = AppState.regrasPrazo || { diasAtencaoMin: 0, diasAtencaoMax: 2 };
+      if (inMin) inMin.value = 0;
+      if (inMax) {
+        if (tarefa.alertaDias !== undefined && tarefa.alertaDias !== null && tarefa.alertaDias !== '') {
+          inMax.value = Number(tarefa.alertaDias);
+        } else {
+          inMax.value = Number(regras.diasAtencaoMax ?? 2);
+        }
+        inMax.readOnly = false;
+        inMax.title = 'A partir de quantos dias antes da entrega esta tarefa entra em alerta amarelo';
+      }
+      if (typeof atualizarSimulacaoDatasRegra === 'function') {
+        atualizarSimulacaoDatasRegra();
+      }
+    } catch (err) {
+      console.error('Erro ao preencher modal de edição:', err);
+    }
+  }
+
+  function fecharModal() {
+    const modal = document.getElementById('modalTarefa');
+    if (modal) modal.classList.remove('active');
+  }
+
+  async function submeterFormTarefa(e) {
+    e.preventDefault();
+
+    if (!AppState.vaultDesbloqueado || !AppState.vaultCryptoKey) {
+      abrirModalCofre();
+      mostrarToast('Desbloqueie o Cofre RH com sua chave antes de salvar.', 'warning');
+      return;
+    }
+
+    const id = document.getElementById('taskId').value;
+    const nome = document.getElementById('taskNome').value.trim();
+    
+    // Pega todos os responsáveis marcados nos checkboxes e garante seus e-mails
+    const nomesResponsaveis = [];
+    const emailsResponsaveis = [];
+    (responsaveisMarcados || []).forEach(r => {
+      const n = String(r && r.nome ? r.nome : '').trim();
+      if (!n) return;
+      nomesResponsaveis.push(n);
+      let em = String(r && r.email ? r.email : '').trim();
+      if (!em && AppState.usuarios) {
+        const u = AppState.usuarios.find(x => String(x && x.nome ? x.nome : '').trim().toLowerCase() === n.toLowerCase());
+        if (u && u.email) em = String(u.email).trim();
+      }
+      if (em && emailsResponsaveis.indexOf(em) === -1) {
+        emailsResponsaveis.push(em);
+      }
+    });
+    const responsavel = nomesResponsaveis.join(', ');
+    const emailResponsavel = emailsResponsaveis.join(', ');
+
+    const dataEntrega = document.getElementById('taskDataEntrega').value;
+    const criticidade = (document.getElementById('taskCriticidade') ? document.getElementById('taskCriticidade').value : 'Média') || 'Média';
+    const descricao = document.getElementById('taskDescricao').value.trim();
+    const status = document.getElementById('taskStatus').value;
+
+    if (!nome || !responsavel || !dataEntrega) {
+      mostrarToast('Por favor, marque ao menos um responsável e preencha todos os campos obrigatórios (*)', 'warning');
+      return;
+    }
+
+    // Alerta prévio exclusivo desta tarefa (não altera outras tarefas nem a configuração global do sistema)
+    let alertaDias = null;
+    const inMaxEl = document.getElementById('modalRegraAmareloMax');
+    if (inMaxEl && inMaxEl.value !== '') {
+      const parsedAlerta = parseInt(inMaxEl.value, 10);
+      if (!isNaN(parsedAlerta) && parsedAlerta >= 0) {
+        alertaDias = parsedAlerta;
+      }
+    }
+
+    fecharModal();
+    mostrarLoading(id ? 'Criptografando e salvando...' : 'Criptografando e criando...');
+
+    const nomeCifrado = await CryptoVault.criptografar(nome, AppState.vaultCryptoKey);
+    const descCifrada = await CryptoVault.criptografar(descricao, AppState.vaultCryptoKey);
+
+    const dados = { id, nome: nomeCifrado, responsavel, emailResponsavel, dataEntrega, criticidade, descricao: descCifrada, status, alertaDias, idSessaoLog: AppState.idSessaoLog };
+    const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(async (res) => {
+          ocultarLoading();
+          if (res && res.sucesso) {
+            if (res.tarefas) {
+              AppState.tarefasRaw = res.tarefas;
+              await aplicarDescriptografiaTarefas();
+              atualizarDashboardCards();
+              renderizarTabelao();
+              renderizarTelaAcessos();
+            } else {
+              carregarDadosIniciais();
+            }
+            mostrarToast(res.mensagem || 'Tarefa salva na planilha!', 'success');
+          } else {
+            mostrarToast((res && res.mensagem) || 'Erro ao salvar na planilha.', 'danger');
+          }
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          mostrarToast('Erro ao gravar na planilha: ' + (err.message || err), 'danger');
+        })
+        .salvarTarefa(dados, emailSolicitante);
+    } else {
+      const agoraStr = new Date().toLocaleString('pt-BR');
+      const emailAtual = emailSolicitante || 'usuario@rhbanco.com.br';
+      const dadosDescriptografados = {
+        ...dados,
+        nome: nome,
+        descricao: descricao
+      };
+      if (id) {
+        const idx = AppState.tarefas.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          AppState.tarefas[idx] = {
+            ...AppState.tarefas[idx],
+            ...dadosDescriptografados,
+            editadoPor: emailAtual,
+            editadoEm: agoraStr
+          };
+        }
+        mostrarToast('Tarefa atualizada!', 'success');
+      } else {
+        dadosDescriptografados.id = 'TSK-' + Math.floor(1000 + Math.random() * 9000);
+        dadosDescriptografados.criadoPor = emailAtual;
+        dadosDescriptografados.criadoEm = agoraStr;
+        dadosDescriptografados.editadoPor = emailAtual;
+        dadosDescriptografados.editadoEm = agoraStr;
+        AppState.tarefas.unshift(dadosDescriptografados);
+        mostrarToast('Nova tarefa cadastrada!', 'success');
+      }
+      ocultarLoading();
+      salvarMockLocalSeNecessario();
+      atualizarDashboardCards();
+      renderizarTabelao();
+      renderizarTelaAcessos();
+    }
+  }
+
+  /**
+   * Conclui ou reabre a tarefa com apenas 1 clique direto na linha
+   */
+  function alternarConclusao1Clique(id) {
+    const tarefa = AppState.tarefas.find(t => t.id === id);
+    if (!tarefa) return;
+
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode alterar tarefas.', 'warning');
+      return;
+    }
+
+    const emailSolicitante = u ? u.email : '';
+    const statusDestino = tarefa.status === 'Concluída' ? 'Pendente' : 'Concluída';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading(statusDestino === 'Concluída' ? 'Concluindo tarefa...' : 'Reabrindo tarefa...');
+      google.script.run
+        .withSuccessHandler(async (res) => {
+          ocultarLoading();
+          if (res && res.sucesso) {
+            if (res.tarefas) {
+              AppState.tarefasRaw = res.tarefas;
+              await aplicarDescriptografiaTarefas();
+            } else {
+              tarefa.status = res.novoStatus || statusDestino;
+            }
+            atualizarDashboardCards();
+            renderizarTabelao();
+          } else {
+            exibirTelaAcessoNegado((res && res.mensagem) || 'Erro ao alterar status da tarefa.', emailSolicitante);
+          }
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          exibirTelaAcessoNegado('Erro ao conectar com a planilha: ' + (err.message || err), emailSolicitante);
+        })
+        .alternarConclusaoTarefa(id, emailSolicitante, AppState.idSessaoLog);
+    } else {
+      tarefa.status = statusDestino;
+      salvarMockLocalSeNecessario();
+      atualizarDashboardCards();
+      renderizarTabelao();
+    }
+  }
+
+  let acaoConfirmacaoPendente = null;
+
+  function abrirModalConfirmacao({ titulo, mensagem, aoConfirmar }) {
+    const titleEl = document.getElementById('confirmModalTitle');
+    const textEl = document.getElementById('confirmModalText');
+    const modal = document.getElementById('modalConfirmacao');
+    if (titleEl) titleEl.textContent = titulo || 'Confirmar exclusão';
+    if (textEl) textEl.textContent = mensagem || 'Tem certeza que deseja excluir este item?';
+    acaoConfirmacaoPendente = aoConfirmar || null;
+    if (modal) modal.classList.add('active');
+  }
+
+  function fecharModalConfirmacao() {
+    const modal = document.getElementById('modalConfirmacao');
+    if (modal) modal.classList.remove('active');
+    acaoConfirmacaoPendente = null;
+  }
+
+  function executarConfirmacaoExclusao() {
+    const fn = acaoConfirmacaoPendente;
+    fecharModalConfirmacao();
+    if (typeof fn === 'function') fn();
+  }
+
+  function confirmarExclusao(id) {
+    const tarefa = AppState.tarefas.find(t => t.id === id);
+    if (!tarefa) return;
+
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode excluir tarefas.', 'warning');
+      return;
+    }
+
+    abrirModalConfirmacao({
+      titulo: 'Excluir tarefa?',
+      mensagem: `Deseja realmente excluir a tarefa "${tarefa.nome}"? Esta ação removerá o registro da planilha.`,
+      aoConfirmar: () => {
+        const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          mostrarLoading('Excluindo tarefa...');
+          google.script.run
+            .withSuccessHandler(async (res) => {
+              ocultarLoading();
+              if (res && res.sucesso) {
+                if (res.tarefas) {
+                  AppState.tarefasRaw = res.tarefas;
+                  await aplicarDescriptografiaTarefas();
+                  atualizarDashboardCards();
+                  renderizarTabelao();
+                  renderizarTelaAcessos();
+                } else {
+                  carregarDadosIniciais();
+                }
+                mostrarToast('Tarefa excluída da planilha!', 'success');
+              } else {
+                mostrarToast((res && res.mensagem) || 'Erro ao excluir da planilha.', 'danger');
+              }
+            })
+            .withFailureHandler((err) => {
+              ocultarLoading();
+              mostrarToast('Erro ao excluir: ' + (err.message || err), 'danger');
+            })
+            .excluirTarefa(id, emailSolicitante, AppState.idSessaoLog);
+        } else {
+          AppState.tarefas = AppState.tarefas.filter(t => t.id !== id);
+          salvarMockLocalSeNecessario();
+          atualizarDashboardCards();
+          renderizarTabelao();
+          renderizarTelaAcessos();
+          mostrarToast('Tarefa removida!', 'success');
+        }
+      }
+    });
+  }
+
+  function formatarDataPtBr(iso) {
+    if (!iso) return '-';
+    const p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    return `${p[2]}/${p[1]}/${p[0]}`;
+  }
+
+  function obterIniciais(nome) {
+    if (!nome) return 'RH';
+    const partes = String(nome).trim().split(' ');
+    if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function mostrarToast(mensagem, tipo = 'info') {
+    // Avisos flutuantes (toasts) desativados conforme solicitado
+  }
+
+  function gerarDadosMock() {
+    // Tenta carregar do localStorage se o usuário estiver testando localmente
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const salvo = localStorage.getItem('rh_tasks_local_db_v23');
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (parsed && Array.isArray(parsed.tarefas) && parsed.tarefas.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    const hoje = new Date();
+    function dRel(dias) {
+      const d = new Date(hoje.getTime() + dias * 24 * 60 * 60 * 1000);
+      return d.toISOString().split('T')[0];
+    }
+
+    const usuarios = [
+      { id: "USR-001", nome: "Iris Almeida Miranda", email: "iris_almeida_miranda@carrefour.com", cargo: "HRBP DVA", perfil: "Colaborador" },
+      { id: "USR-002", nome: "Kleber de Souza Lucena", email: "kleber_de_souza_lucena@carrefour.com", cargo: "HRBP BANCO", perfil: "Colaborador" },
+      { id: "USR-003", nome: "Sofia Oliveira Viriato de Freitas", email: "sofia_oliveira_viriato_de_freitas@atacadao.com.br", cargo: "HRBP JURIDICO, ASSUNTOS CORPORATIVOS E CDO", perfil: "Colaborador" },
+      { id: "USR-004", nome: "Gustavo Joaquim", email: "gustavo_joaquim@carrefour.com", cargo: "RH Corporativo", perfil: "Administrador" }
+    ];
+
+    const tarefas = [
+      {
+        id: "TSK-001",
+        nome: "Fechamento Folha Banco",
+        responsavel: "Kleber de Souza Lucena",
+        emailResponsavel: "kleber_de_souza_lucena@carrefour.com",
+        dataEntrega: dRel(4),
+        criticidade: "Alta",
+        descricao: "Validação encargos e provisões RH",
+        status: "Em Andamento",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "25/10/2026, 09:30:00"
+      },
+      {
+        id: "TSK-002",
+        nome: "Renovação Benefícios Corporativos",
+        responsavel: "Iris Almeida Miranda",
+        emailResponsavel: "iris_almeida_miranda@carrefour.com",
+        dataEntrega: dRel(1),
+        criticidade: "Média",
+        descricao: "Negociação de taxas e sinistralidade",
+        status: "Pendente",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "26/10/2026, 14:15:00"
+      },
+      {
+        id: "TSK-003",
+        nome: "Relatório People Analytics Q3",
+        responsavel: "Sofia Oliveira Viriato de Freitas",
+        emailResponsavel: "sofia_oliveira_viriato_de_freitas@atacadao.com.br",
+        dataEntrega: dRel(-2),
+        criticidade: "Alta",
+        descricao: "Apresentação com diretoria de RH",
+        status: "Pendente",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "20/10/2026, 11:00:00"
+      },
+      {
+        id: "TSK-004",
+        nome: "Onboarding Novos Talentos",
+        responsavel: "Iris Almeida Miranda, Kleber de Souza Lucena",
+        emailResponsavel: "iris_almeida_miranda@carrefour.com, kleber_de_souza_lucena@carrefour.com",
+        dataEntrega: dRel(6),
+        criticidade: "Baixa",
+        descricao: "Integração institucional e entrega de kits",
+        status: "Concluída",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "18/10/2026, 10:00:00"
+      }
+    ];
+
+    return {
+      sucesso: true,
+      usuarios: usuarios,
+      tarefas: tarefas,
+      usuarioLogado: {
+        id: "USR-ADM",
+        nome: "Gustavo Joaquim",
+        email: "gustavo_joaquim@carrefour.com",
+        cargo: "RH Corporativo",
+        perfil: "Administrador"
+      },
+      regrasPrazo: {
+        diasAtencaoMin: 0,
+        diasAtencaoMax: 2
+      }
+    };
+  }
+
+  function salvarMockLocalSeNecessario() {
+    if (typeof google === 'undefined' && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('rh_tasks_local_db_v23', JSON.stringify({
+          sucesso: true,
+          usuarios: AppState.usuarios,
+          tarefas: AppState.tarefas,
+          usuarioLogado: AppState.usuarioLogado,
+          regrasPrazo: AppState.regrasPrazo
+        }));
+      } catch (e) {}
+    }
+  }
+
+  /**
+   * LISTA COMPACTA PARA CELULAR (2 linhas por tarefa)
+   */
+  function renderizarListaMobile(lista) {
+    const box = document.getElementById('mobileList');
+    if (!box) return;
+    const u = AppState.usuarioLogado;
+    const asc = AppState.filtros.ordenacao !== 'dataDesc';
+    let h = `<div class="m-sort-bar"><button class="m-sort-btn" onclick="alternarOrdenacaoColuna('data')">Entrega ${asc ? '↑' : '↓'}</button></div>`;
+    if (!lista.length) {
+      box.innerHTML = h + '<div class="table-empty-box">Nenhuma tarefa encontrada</div>';
+      return;
+    }
+    lista.forEach(t => {
+      const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+      const p = (t.dataEntrega || '').split('-');
+      const dataCurta = p.length === 3 ? `${p[2]}/${p[1]}` : '-';
+      const respTarefasNomes = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+      const respTarefasEmails = String(t.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+      const isLeituraMob = u && isUsuarioApenasLeitura(u.email, u.nome);
+      const isCriadorMob = u && u.email && String(t.criadoPor || '').toLowerCase().trim() === u.email.toLowerCase().trim();
+      const pode = u && !isLeituraMob && (u.perfil === 'Administrador' ||
+        (u.email && respTarefasEmails.indexOf(u.email.toLowerCase()) !== -1) ||
+        (u.nome && respTarefasNomes.indexOf(u.nome.toLowerCase()) !== -1) ||
+        isCriadorMob);
+      const crit = t.criticidade || 'Média';
+      const critClass = crit === 'Alta' ? 'crit-alta' : (crit === 'Baixa' ? 'crit-baixa' : 'crit-media');
+      const desc = t.descricao || '';
+      h += `
+        <div class="m-row ${t.status === 'Concluída' ? 'task-row-completed' : ''}">
+          <span class="status-dot ${calc.dotClass}" title="${escapeHtml(calc.textoPrazo)}"></span>
+          <div class="m-main">
+            <div class="m-line1">
+              ${t._bloqueado || String(t.nome || '').startsWith('ENC:v1:') ? `
+                <span class="badge-locked-content" onclick="abrirModalCofre()" style="font-size:0.75rem; padding:2px 8px;">🔒 Protegido</span>
+              ` : `
+                <span class="m-title">${escapeHtml(t.nome)}</span>
+              `}
+              <div style="display:inline-flex; align-items:center; gap:6px;">
+                <span class="pill-criticidade ${critClass}" style="padding:2px 6px; font-size:0.68rem;">${escapeHtml(crit)}</span>
+                <span class="m-date">${dataCurta}</span>
+              </div>
+            </div>
+            <div class="m-line2">${escapeHtml(formatarNomeCurto(t.responsavel))}${t._bloqueado ? ' · 🔒 Protegido por chave RH' : (desc ? ' · ' + escapeHtml(desc) : '')}</div>
+          </div>
+          <div class="m-actions">
+            ${pode ? `
+              <button class="icon-btn-ghost btn-complete" onclick="alternarConclusao1Clique('${t.id}')" title="${t.status === 'Concluída' ? 'Reabrir tarefa' : 'Concluir com 1 clique'}">${t.status === 'Concluída' ? '↩️' : '✅'}</button>
+              <button class="icon-btn-ghost" onclick="abrirModalEdicao('${t.id}')" title="Editar">✏️</button>
+              <button class="icon-btn-ghost" onclick="confirmarExclusao('${t.id}')" title="Excluir">🗑️</button>
+            ` : `<span class="icon-btn-ghost" title="Apenas o responsável ou Administrador pode editar">🔒</span>`}
+          </div>
+        </div>`;
+    });
+    box.innerHTML = h;
+  }
+
+  // EXPOSIÇÃO GLOBAL NO WINDOW (compatibilidade total com Apps Script IFRAME)
+  window.abrirModalNovaTarefa = abrirModalNovaTarefa;
+  window.abrirModalEdicao = abrirModalEdicao;
+  window.fecharModal = fecharModal;
+  window.filtrarPorCard = filtrarPorCard;
+  window.alternarOrdenacaoColuna = alternarOrdenacaoColuna;
+  window.alternarConclusao1Clique = alternarConclusao1Clique;
+  window.confirmarExclusao = confirmarExclusao;
+  window.confirmarExclusaoResponsavel = confirmarExclusaoResponsavel;
+  window.editarResponsavel = editarResponsavel;
+  window.alternarCheckboxResponsavel = alternarCheckboxResponsavel;
+  window.submeterFormTarefa = submeterFormTarefa;
+  window.submeterFormResponsavel = submeterFormResponsavel;
+  window.submeterFormRegraPrazo = submeterFormRegraPrazo;
+  window.limparFormResponsavel = limparFormResponsavel;
+  window.fecharModalConfirmacao = fecharModalConfirmacao;
+  window.executarConfirmacaoExclusao = executarConfirmacaoExclusao;
+  window.alternarDrawer = alternarDrawer;
+  window.alternarAba = alternarAba;
+  window.irParaAbaResponsaveis = irParaAbaResponsaveis;
+  window.abrirModalCofre = abrirModalCofre;
+  window.fecharModalCofre = fecharModalCofre;
+  window.alternarVisibilidadeChave = alternarVisibilidadeChave;
+  window.submeterChaveCofre = submeterChaveCofre;
+  window.limparChaveCofre = limparChaveCofre;
+</script>
+</body>
+</html>

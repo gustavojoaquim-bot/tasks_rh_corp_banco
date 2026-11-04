@@ -1,0 +1,2385 @@
+<script>
+  /**
+   * =========================================================================
+   * GESTÃO DE TAREFAS RH CORPORATIVO - SYSTEM DESIGN MINIMALISTA
+   * Botão "+ Nova tarefa" na Appbar & Dashboard com 4 Cards (Versão 23)
+   * =========================================================================
+   */
+
+  const AppState = {
+    versao: 'v23',
+    tarefas: [],
+    tarefasRaw: [],
+    vaultCanary: '',
+    vaultDesbloqueado: false,
+    vaultCryptoKey: null,
+    acaoPendenteAposDesbloqueio: null,
+    usuarios: [],
+    usuarioLogado: null,
+    idSessaoLog: '',
+    regrasPrazo: {
+      diasAtencaoMin: 0,
+      diasAtencaoMax: 2
+    },
+    filtros: {
+      busca: '',
+      responsavel: 'todos',
+      status: 'todos',
+      criticidade: 'todos',
+      ordenacao: 'dataAsc'
+    },
+    abaAtiva: 'tabelao',
+    darkMode: false
+  };
+
+  /**
+   * =========================================================================
+   * COFRE DE CRIPTOGRAFIA CLIENT-SIDE (ZERO-KNOWLEDGE / AES-GCM 256 bits)
+   * =========================================================================
+   */
+  const CryptoVault = {
+    STORAGE_KEY: 'rh_corp_vault_key',
+    CANARY_TEXT: 'RH_VAULT_VERIFIED_OK_2026',
+    APP_SALT: new TextEncoder().encode('rh_corp_banco_secure_vault_salt_v1'),
+
+    async derivarChave(senha) {
+      if (!senha) return null;
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(senha),
+        { name: 'PBKDF2' },
+        false,
+        ['deriveKey']
+      );
+      return await window.crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: this.APP_SALT,
+          iterations: 100000,
+          hash: 'SHA-256'
+        },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    },
+
+    async criptografar(textoPlano, cryptoKey) {
+      if (!textoPlano || typeof textoPlano !== 'string') return textoPlano;
+      if (!cryptoKey) return textoPlano;
+      try {
+        const enc = new TextEncoder();
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const encrypted = await window.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: iv },
+          cryptoKey,
+          enc.encode(textoPlano)
+        );
+        const toHex = (buf) => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        return `ENC:v1:${toHex(iv)}:${toHex(encrypted)}`;
+      } catch (e) {
+        console.error('Erro ao criptografar:', e);
+        return textoPlano;
+      }
+    },
+
+    async descriptografar(textoCifrado, cryptoKey) {
+      if (!textoCifrado || typeof textoCifrado !== 'string') return textoCifrado;
+      if (!textoCifrado.startsWith('ENC:v1:')) return textoCifrado;
+      if (!cryptoKey) return null;
+
+      try {
+        const parts = textoCifrado.split(':');
+        if (parts.length < 4) return textoCifrado;
+        const fromHex = (hex) => new Uint8Array(hex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+        const iv = fromHex(parts[2]);
+        const data = fromHex(parts[3]);
+
+        const decrypted = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: iv },
+          cryptoKey,
+          data
+        );
+        return new TextDecoder().decode(decrypted);
+      } catch (e) {
+        return null;
+      }
+    },
+
+    salvarChaveArmazenada(senha) {
+      try {
+        if (senha) localStorage.setItem(this.STORAGE_KEY, senha);
+        else localStorage.removeItem(this.STORAGE_KEY);
+      } catch (e) {}
+    },
+
+    obterChaveArmazenada() {
+      try {
+        return localStorage.getItem(this.STORAGE_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+  };
+
+  async function validarChaveContraCanary(key) {
+    if (!key) return false;
+    // 1. Testa contra o token canary gravado no sistema
+    if (AppState.vaultCanary) {
+      const dec = await CryptoVault.descriptografar(AppState.vaultCanary, key);
+      return dec === CryptoVault.CANARY_TEXT;
+    }
+    // 2. Se não houver canary, testa se consegue abrir a primeira tarefa criptografada existente
+    const encExemplo = (AppState.tarefasRaw || []).find(t => String(t.nome || '').startsWith('ENC:v1:'));
+    if (encExemplo) {
+      const test = await CryptoVault.descriptografar(encExemplo.nome, key);
+      return test !== null;
+    }
+    // 3. Primeira vez em folha limpa
+    return true;
+  }
+
+  async function aplicarDescriptografiaTarefas() {
+    if (!AppState.tarefasRaw || AppState.tarefasRaw.length === 0) {
+      AppState.tarefas = [];
+      return;
+    }
+
+    const key = AppState.vaultCryptoKey;
+    const tarefasDec = [];
+
+    for (let i = 0; i < AppState.tarefasRaw.length; i++) {
+      const t = { ...AppState.tarefasRaw[i] };
+      const nomeEnc = String(t.nome || '').startsWith('ENC:v1:');
+      const descEnc = String(t.descricao || '').startsWith('ENC:v1:');
+
+      if (key) {
+        const decNome = await CryptoVault.descriptografar(t.nome, key);
+        const decDesc = await CryptoVault.descriptografar(t.descricao, key);
+
+        if (decNome !== null) {
+          t.nome = decNome;
+          t._nomeDescriptografado = true;
+        } else if (nomeEnc) {
+          t._bloqueado = true;
+        }
+
+        if (decDesc !== null) {
+          t.descricao = decDesc;
+          t._descDescriptografada = true;
+        } else if (descEnc) {
+          t._bloqueado = true;
+        }
+      } else {
+        if (nomeEnc || descEnc) {
+          t._bloqueado = true;
+        }
+      }
+
+      tarefasDec.push(t);
+    }
+
+    AppState.tarefas = tarefasDec;
+  }
+
+  async function tentarInicializarCofreAutomatico() {
+    const salva = CryptoVault.obterChaveArmazenada();
+    if (salva) {
+      try {
+        const key = await CryptoVault.derivarChave(salva);
+        const valido = await validarChaveContraCanary(key);
+        if (valido) {
+          AppState.vaultCryptoKey = key;
+          AppState.vaultDesbloqueado = true;
+        } else {
+          // Senha em cache não é válida para os dados atuais (por exemplo, após troca de senha)
+          AppState.vaultCryptoKey = null;
+          AppState.vaultDesbloqueado = false;
+        }
+      } catch (e) {
+        AppState.vaultCryptoKey = null;
+        AppState.vaultDesbloqueado = false;
+      }
+    } else {
+      AppState.vaultCryptoKey = null;
+      AppState.vaultDesbloqueado = false;
+    }
+    atualizarStatusCofreUI();
+  }
+
+  function atualizarStatusCofreUI() {
+    const btn = document.getElementById('btnVaultLock');
+    const icon = document.getElementById('vaultStatusIcon');
+    const label = document.getElementById('vaultStatusText');
+    const banner = document.getElementById('vaultBannerStatus');
+    const btnLimpar = document.getElementById('btnLimparChave');
+    const btnSalvar = document.getElementById('btnSalvarChave');
+    const passInput = document.getElementById('vaultPassphrase');
+    const labelPass = document.getElementById('labelVaultPassphrase');
+    const groupConfirm = document.getElementById('groupVaultPassphraseConfirm');
+    const confirmInput = document.getElementById('vaultPassphraseConfirm');
+
+    const isCriacao = !AppState.vaultCanary;
+
+    if (groupConfirm) {
+      groupConfirm.style.display = isCriacao ? 'block' : 'none';
+    }
+    if (confirmInput) {
+      confirmInput.required = isCriacao;
+      if (!isCriacao) confirmInput.value = '';
+    }
+
+    if (AppState.vaultDesbloqueado) {
+      if (btn) {
+        btn.className = 'btn-vault-status unlocked';
+        btn.title = 'Cofre de Privacidade RH: Desbloqueado';
+      }
+      if (icon) icon.textContent = '🔓';
+      if (label) label.textContent = 'Cofre Ativo';
+      if (labelPass) labelPass.textContent = 'Palavra-Passe da Equipe RH *';
+      if (banner) {
+        banner.className = 'vault-info-banner unlocked';
+        banner.innerHTML = '🟢 <b>Cofre desbloqueado neste navegador.</b> Nomes e descrições confidenciais estão visíveis e protegidos com criptografia AES-256 bits.';
+      }
+      if (btnLimpar) btnLimpar.style.display = 'inline-flex';
+      if (btnSalvar) btnSalvar.textContent = 'Atualizar Chave';
+      if (passInput) passInput.value = CryptoVault.obterChaveArmazenada();
+    } else {
+      if (btn) {
+        btn.className = 'btn-vault-status locked';
+        btn.title = 'Cofre de Privacidade RH: Bloqueado (Clique para desbloquear)';
+      }
+      if (icon) icon.textContent = '🔒';
+      if (label) label.textContent = 'Cofre RH';
+      if (btnLimpar) btnLimpar.style.display = 'none';
+      if (passInput) passInput.value = '';
+
+      if (isCriacao) {
+        if (labelPass) labelPass.textContent = 'Criar Nova Chave da Equipe RH *';
+        if (banner) {
+          banner.className = 'vault-info-banner locked';
+          banner.innerHTML = '🔒 <b>Configuração Inicial do Cofre RH.</b> Crie a palavra-passe que protegerá as tarefas confidenciais. <b>Digite duas vezes</b> para confirmar.';
+        }
+        if (btnSalvar) btnSalvar.textContent = 'Definir Chave e Ativar Cofre';
+      } else {
+        if (labelPass) labelPass.textContent = 'Palavra-Passe da Equipe RH *';
+        if (banner) {
+          banner.className = 'vault-info-banner locked';
+          banner.innerHTML = '🔒 <b>Cofre bloqueado neste navegador.</b> Digite a palavra-passe da equipe de RH para visualizar e cadastrar tarefas confidenciais.';
+        }
+        if (btnSalvar) btnSalvar.textContent = 'Desbloquear Cofre';
+      }
+    }
+  }
+
+  function exibirAlertaCofre(mensagem, tipo = 'danger') {
+    const el = document.getElementById('vaultAlertMsg');
+    if (!el) return;
+    el.className = `vault-alert-box ${tipo}`;
+    const icon = tipo === 'success' ? '✅' : (tipo === 'warning' ? '⚠️' : '❌');
+    el.innerHTML = `<span>${icon}</span> <span>${mensagem}</span>`;
+    el.style.display = 'flex';
+  }
+
+  function limparAlertaCofre() {
+    const el = document.getElementById('vaultAlertMsg');
+    if (el) el.style.display = 'none';
+    const in1 = document.getElementById('vaultPassphrase');
+    const in2 = document.getElementById('vaultPassphraseConfirm');
+    if (in1) in1.classList.remove('input-error-border');
+    if (in2) in2.classList.remove('input-error-border');
+  }
+
+  function abrirModalCofre() {
+    limparAlertaCofre();
+    atualizarStatusCofreUI();
+    const modal = document.getElementById('modalCofre');
+    if (modal) modal.classList.add('active');
+    setTimeout(() => {
+      const inPass = document.getElementById('vaultPassphrase');
+      if (inPass && !AppState.vaultDesbloqueado) inPass.focus();
+    }, 80);
+  }
+
+  function fecharModalCofre(cancelarPendente = true) {
+    if (cancelarPendente) {
+      AppState.acaoPendenteAposDesbloqueio = null;
+    }
+    limparAlertaCofre();
+    const modal = document.getElementById('modalCofre');
+    if (modal) modal.classList.remove('active');
+  }
+
+  function alternarVisibilidadeChave(inputId) {
+    const targetId = inputId || 'vaultPassphrase';
+    const inPass = document.getElementById(targetId);
+    if (!inPass) return;
+    inPass.type = inPass.type === 'password' ? 'text' : 'password';
+  }
+
+  async function submeterChaveCofre(e) {
+    if (e) e.preventDefault();
+    limparAlertaCofre();
+
+    const passInput = document.getElementById('vaultPassphrase');
+    const confirmInput = document.getElementById('vaultPassphraseConfirm');
+    const pass = (passInput?.value || '').trim();
+    const confirm = (confirmInput?.value || '').trim();
+    const isCriacao = !AppState.vaultCanary;
+
+    if (!pass) {
+      exibirAlertaCofre('Por favor, digite a palavra-passe da equipe.', 'warning');
+      passInput?.focus();
+      return;
+    }
+
+    // Regra de segurança: na criação da chave, exige digitar duas vezes idênticas
+    if (isCriacao) {
+      if (pass.length < 4) {
+        exibirAlertaCofre('A palavra-passe precisa ter no mínimo 4 caracteres.', 'warning');
+        passInput?.classList.add('input-error-border');
+        passInput?.focus();
+        return;
+      }
+      if (!confirm) {
+        exibirAlertaCofre('Por favor, digite a mesma senha no campo de confirmação.', 'warning');
+        confirmInput?.classList.add('input-error-border');
+        confirmInput?.focus();
+        return;
+      }
+      if (pass !== confirm) {
+        exibirAlertaCofre('As senhas digitadas não coincidem! Digite exatamente a mesma chave nos dois campos.', 'danger');
+        passInput?.classList.add('input-error-border');
+        confirmInput?.classList.add('input-error-border');
+        mostrarToast('As senhas digitadas não coincidem!', 'danger');
+        if (confirmInput) {
+          confirmInput.focus();
+          confirmInput.select();
+        }
+        return;
+      }
+    }
+
+    mostrarLoading('Validando chave de segurança...');
+    try {
+      const key = await CryptoVault.derivarChave(pass);
+
+      // Se já existia um canário salvo no sistema, valida se a chave digitada confere
+      if (AppState.vaultCanary) {
+        const valido = await validarChaveContraCanary(key);
+        if (!valido) {
+          ocultarLoading();
+          exibirAlertaCofre('Palavra-passe incorreta! Por favor, confirme a chave da equipe de RH.', 'danger');
+          passInput?.classList.add('input-error-border');
+          passInput?.focus();
+          passInput?.select();
+          mostrarToast('Palavra-passe incorreta!', 'danger');
+          return;
+        }
+      }
+
+      // Se for a primeira vez que a equipe define a chave, grava o token verificador (Canary)
+      if (!AppState.vaultCanary) {
+        const novoCanary = await CryptoVault.criptografar(CryptoVault.CANARY_TEXT, key);
+        AppState.vaultCanary = novoCanary;
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run.salvarCanaryVault(novoCanary, AppState.usuarioLogado?.email || '');
+        } else {
+          try { localStorage.setItem('mock_vault_canary', novoCanary); } catch (e) {}
+        }
+      }
+
+      AppState.vaultCryptoKey = key;
+      AppState.vaultDesbloqueado = true;
+
+      const lembrar = document.getElementById('chkLembrarChave')?.checked ?? true;
+      if (lembrar) {
+        CryptoVault.salvarChaveArmazenada(pass);
+      } else {
+        CryptoVault.salvarChaveArmazenada('');
+      }
+
+      await aplicarDescriptografiaTarefas();
+      atualizarDashboardCards();
+      renderizarTabelao();
+      renderizarTelaAcessos();
+      atualizarStatusCofreUI();
+      ocultarLoading();
+
+      // Aviso de sucesso claro e evidente:
+      const msgSucesso = isCriacao 
+        ? 'Senha salva com sucesso! Cofre RH ativado.' 
+        : 'Palavra-passe correta! Cofre desbloqueado com sucesso.';
+      exibirAlertaCofre(msgSucesso, 'success');
+      mostrarToast(msgSucesso, 'success');
+
+      setTimeout(() => {
+        const pendente = AppState.acaoPendenteAposDesbloqueio;
+        fecharModalCofre(false);
+        AppState.acaoPendenteAposDesbloqueio = null;
+        if (pendente) {
+          if (pendente.tipo === 'novaTarefa') {
+            abrirModalNovaTarefa();
+          } else if (pendente.tipo === 'editar') {
+            abrirModalEdicao(pendente.id);
+          }
+        }
+      }, 1000);
+
+    } catch (err) {
+      ocultarLoading();
+      exibirAlertaCofre('Erro ao processar chave: ' + err.message, 'danger');
+      mostrarToast('Erro ao validar chave: ' + err.message, 'danger');
+    }
+  }
+
+  async function limparChaveCofre() {
+    CryptoVault.salvarChaveArmazenada('');
+    AppState.vaultCryptoKey = null;
+    AppState.vaultDesbloqueado = false;
+    await aplicarDescriptografiaTarefas();
+    atualizarDashboardCards();
+    renderizarTabelao();
+    renderizarTelaAcessos();
+    atualizarStatusCofreUI();
+    fecharModalCofre();
+    mostrarToast('🔒 Cofre bloqueado e chave removida deste navegador.', 'info');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    inicializarTema();
+    configurarEventosUI();
+    carregarDadosIniciais();
+  });
+
+  /**
+   * MODO NOTURNO / CLARO
+   */
+  function inicializarTema() {
+    try {
+      localStorage.removeItem('rh_tasks_theme');
+    } catch (e) {}
+  }
+
+  function alternarModoEscuro() {
+    ativarModoEscuro(!document.body.classList.contains('dark-mode'));
+  }
+
+  function ativarModoEscuro(ativar) {
+    AppState.darkMode = ativar;
+    if (ativar) {
+      document.body.classList.add('dark-mode');
+    } else {
+      document.body.classList.remove('dark-mode');
+    }
+  }
+
+  /**
+   * CONFIGURAÇÃO DE EVENTOS DE INTERFACE
+   */
+  function configurarEventosUI() {
+    const btnNovaTarefa = document.getElementById('btnNovaTarefa');
+    if (btnNovaTarefa) {
+      btnNovaTarefa.addEventListener('click', (e) => {
+        e.preventDefault();
+        abrirModalNovaTarefa();
+      });
+    }
+
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        AppState.filtros.busca = (e.target.value || '').trim().toLowerCase();
+        renderizarTabelao();
+      });
+    }
+
+    const filterResponsavel = document.getElementById('filterResponsavel');
+    if (filterResponsavel) {
+      filterResponsavel.addEventListener('change', (e) => {
+        AppState.filtros.responsavel = e.target.value;
+        renderizarTabelao();
+      });
+    }
+
+    const filterStatus = document.getElementById('filterStatus');
+    if (filterStatus) {
+      filterStatus.addEventListener('change', (e) => {
+        AppState.filtros.status = e.target.value;
+        renderizarTabelao();
+      });
+    }
+
+    const filterCriticidade = document.getElementById('filterCriticidade');
+    if (filterCriticidade) {
+      filterCriticidade.addEventListener('change', (e) => {
+        AppState.filtros.criticidade = e.target.value;
+        renderizarTabelao();
+      });
+    }
+
+    const sortOrder = document.getElementById('sortOrder');
+    if (sortOrder) {
+      sortOrder.addEventListener('change', (e) => {
+        AppState.filtros.ordenacao = e.target.value;
+        atualizarIconesOrdenacao();
+        renderizarTabelao();
+      });
+    }
+
+    // Atalho de teclado Ctrl + K para focar na busca
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const sInput = document.getElementById('searchInput');
+        if (sInput) {
+          sInput.focus();
+          sInput.select();
+        }
+      }
+    });
+
+
+    // Limpa alertas de erro do cofre assim que o usuário digita
+    const inVaultPass = document.getElementById('vaultPassphrase');
+    const inVaultConfirm = document.getElementById('vaultPassphraseConfirm');
+    if (inVaultPass) inVaultPass.addEventListener('input', limparAlertaCofre);
+    if (inVaultConfirm) inVaultConfirm.addEventListener('input', limparAlertaCofre);
+  }
+
+  function mostrarLoading(texto) {
+    const overlay = document.getElementById('loadingOverlay');
+    const txt = document.getElementById('loadingText');
+    if (txt) txt.textContent = texto || 'Sincronizando com a planilha...';
+    if (overlay) overlay.classList.add('active');
+  }
+
+  function ocultarLoading() {
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.classList.remove('active');
+  }
+
+  /**
+   * Exibe a tela de Acesso Negado estilizada e oculta o cabeçalho e ferramenta
+   */
+  function exibirTelaAcessoNegado(mensagem, email) {
+    const header = document.getElementById('appHeader');
+    const main = document.getElementById('appMain');
+    const screenDenied = document.getElementById('screenAccessDenied');
+    const descEl = document.getElementById('accessDeniedDesc');
+    const emailEl = document.getElementById('accessDeniedUserEmail');
+
+    if (header) header.style.display = 'none';
+    if (main) main.style.display = 'none';
+    if (descEl && mensagem) descEl.textContent = mensagem;
+    if (emailEl) {
+      emailEl.textContent = email ? `Conta conectada: ${email}` : 'Conta corporativa sem permissão concedida';
+    }
+    if (screenDenied) {
+      screenDenied.style.display = 'flex';
+    }
+  }
+
+  /**
+   * CARREGA DADOS DIRETO DO GOOGLE SHEETS
+   */
+  function carregarDadosIniciais() {
+    if (AppState.usuarios.length === 0) {
+      const mockInicial = gerarDadosMock();
+      AppState.usuarios = mockInicial.usuarios;
+      AppState.usuarioLogado = mockInicial.usuarioLogado;
+      preencherSelectsUsuarios();
+      atualizarUsuarioLogadoUI();
+    }
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading('Carregando tarefas...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          ocultarLoading();
+          tratarDadosRecebidos(res);
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          const msgErro = (err && err.message) ? err.message : String(err);
+          exibirTelaAcessoNegado('Erro ao conectar com a planilha: ' + msgErro, '');
+        })
+        .obterDadosIniciais();
+    } else {
+      const mock = gerarDadosMock();
+      tratarDadosRecebidos(mock);
+    }
+  }
+
+  async function tratarDadosRecebidos(res) {
+    if (!res || !res.sucesso) {
+      if (res && res.acessoNegado) {
+        exibirTelaAcessoNegado(
+          'Você não possui permissão para visualizar o painel de tarefas de RH. Caso necessite de acesso, solicite autorização aos administradores responsáveis.',
+          (res.usuarioLogado && res.usuarioLogado.email) ? res.usuarioLogado.email : ''
+        );
+        return;
+      }
+      const msgFalha = (res && res.mensagem) || 'Falha ao carregar dados da planilha.';
+      exibirTelaAcessoNegado(msgFalha, (res && res.usuarioLogado && res.usuarioLogado.email) ? res.usuarioLogado.email : '');
+      return;
+    }
+
+    AppState.tarefasRaw = res.tarefas || [];
+    AppState.vaultCanary = res.vaultCanary || '';
+    if (!AppState.vaultCanary) {
+      try { AppState.vaultCanary = localStorage.getItem('mock_vault_canary') || ''; } catch (e) {}
+    }
+    await tentarInicializarCofreAutomatico();
+    await aplicarDescriptografiaTarefas();
+
+    if (res.usuarios && res.usuarios.length > 0) {
+      AppState.usuarios = res.usuarios;
+    }
+    AppState.usuarioLogado = res.usuarioLogado || (AppState.usuarios[0] || null);
+    if (res.idSessaoLog) AppState.idSessaoLog = res.idSessaoLog;
+    if (res.regrasPrazo) {
+      AppState.regrasPrazo = {
+        diasAtencaoMin: Number(res.regrasPrazo.diasAtencaoMin ?? 0),
+        diasAtencaoMax: Number(res.regrasPrazo.diasAtencaoMax ?? 2)
+      };
+    }
+    
+    // Visão padrão ao abrir o painel: "todos" para ver o painel geral da equipe
+    AppState.filtros.responsavel = 'todos';
+
+    preencherSelectsUsuarios();
+    atualizarUsuarioLogadoUI();
+    atualizarTextosRegrasPrazoUI();
+    atualizarDashboardCards();
+    atualizarIconesOrdenacao();
+    renderizarTabelao();
+    renderizarTelaAcessos();
+  }
+
+  function preencherSelectsUsuarios() {
+    const filterSelect = document.getElementById('filterResponsavel');
+    if (filterSelect) {
+      filterSelect.innerHTML = '<option value="todos">Todas as Pessoas</option>';
+      AppState.usuarios.forEach(u => {
+        const nomeLimpo = String(u.nome || '').trim();
+        if (nomeLimpo) {
+          filterSelect.innerHTML += `<option value="${escapeHtml(nomeLimpo)}">${escapeHtml(nomeLimpo)}</option>`;
+        }
+      });
+      filterSelect.value = AppState.filtros.responsavel || 'todos';
+    }
+  }
+
+  function isUsuarioApenasLeitura(email, nome) {
+    const u = AppState.usuarioLogado;
+    if (u && u.perfil === 'Visualizador') return true;
+    return false;
+  }
+
+  function isSuperAdminGustavo() {
+    const u = AppState.usuarioLogado;
+    if (!u) return typeof google === 'undefined';
+    if (u.perfil === 'Administrador') return true;
+
+    const email = String(u.email || '').toLowerCase().trim();
+    const nome = String(u.nome || '').toLowerCase().trim();
+    const admins = [
+      'gustavo_joaquim@carrefour.com',
+      'jessica_matos@carrefour.com',
+      'jessica_pinto_3@carrefour.com',
+      'cristiane_oshiro@carrefour.com',
+      'roniel_varnei_viana_1@atacadao.com.br',
+      'brjgu029'
+    ];
+    for (let i = 0; i < admins.length; i++) {
+      if (email.indexOf(admins[i]) !== -1) return true;
+    }
+    if (nome.indexOf('gustavo') !== -1 || nome.indexOf('jessica') !== -1 || nome.indexOf('cris') !== -1 || nome.indexOf('roniel') !== -1) return true;
+    return typeof google === 'undefined';
+  }
+
+  function atualizarUsuarioLogadoUI() {
+    const avatar = document.getElementById('activeUserAvatar');
+    const filterResp = document.getElementById('filterResponsavel');
+    const btnDrawer = document.getElementById('btnMenuDrawer');
+    const btnAtalhoResp = document.getElementById('btnAtalhoCadastrarResp');
+    const btnNova = document.getElementById('btnNovaTarefa');
+    const u = AppState.usuarioLogado;
+    const isLeitura = u && isUsuarioApenasLeitura(u.email, u.nome);
+    const podeVerResponsaveis = isSuperAdminGustavo();
+
+    // Se for perfil somente leitura (Gustavo / Cris), oculta o botão de criar nova tarefa
+    if (btnNova) btnNova.style.display = isLeitura ? 'none' : 'inline-flex';
+
+    if (btnDrawer) btnDrawer.style.display = podeVerResponsaveis ? 'flex' : 'none';
+    if (btnAtalhoResp) btnAtalhoResp.style.display = podeVerResponsaveis ? 'inline-block' : 'none';
+
+    if (filterResp) {
+      filterResp.value = AppState.filtros.responsavel || 'todos';
+    }
+
+    if (AppState.filtros.responsavel === 'todos') {
+      if (avatar) avatar.textContent = 'TD';
+      return;
+    }
+    const uFiltro = AppState.usuarios.find(x => x.nome === AppState.filtros.responsavel);
+    if (avatar) avatar.textContent = obterIniciais(uFiltro ? uFiltro.nome : AppState.filtros.responsavel);
+  }
+
+  function formatarNomeCurto(nome) {
+    if (!nome) return '';
+    // Suporte a múltiplos responsáveis separados por vírgula
+    const lista = String(nome).split(',').map(s => s.trim()).filter(Boolean);
+    if (lista.length > 1) {
+      const primeirosNomes = lista.map(n => n.split(/\s+/)[0]);
+      return primeirosNomes.join(', ');
+    }
+    const partes = String(nome).trim().split(/\s+/);
+    if (partes.length <= 2) return partes.join(' ');
+    return partes[0] + ' ' + partes[1];
+  }
+
+  /**
+   * CÁLCULO DE PRAZOS E CORES
+   * - Amarela entre diasAtencaoMin e diasAtencaoMax
+   * - Verde mais de diasAtencaoMax dias
+   * - Vermelha atrasado (< diasAtencaoMin)
+   */
+  function calcularStatusPrazo(dataEntregaStr, statusTarefa, alertaDiasTarefa) {
+    if (statusTarefa === 'Concluída') {
+      return {
+        tipo: 'concluido',
+        dias: 0,
+        dotClass: 'dot-gray',
+        textoPrazo: 'Concluída'
+      };
+    }
+
+    if (!dataEntregaStr) {
+      return {
+        tipo: 'sem_data',
+        dias: 999,
+        dotClass: 'dot-green',
+        textoPrazo: 'Sem data definida'
+      };
+    }
+
+    const partes = String(dataEntregaStr).split('-');
+    if (partes.length !== 3) {
+      return {
+        tipo: 'invalido',
+        dias: 999,
+        dotClass: 'dot-green',
+        textoPrazo: dataEntregaStr
+      };
+    }
+
+    const ano = parseInt(partes[0], 10);
+    const mes = parseInt(partes[1], 10) - 1;
+    const dia = parseInt(partes[2], 10);
+
+    const dataEntrega = new Date(ano, mes, dia, 23, 59, 59);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const diffTempo = dataEntrega.getTime() - hoje.getTime();
+    const diffDias = Math.floor(diffTempo / (1000 * 60 * 60 * 24));
+
+    const minAtencao = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMin) ?? 0);
+    // Se a tarefa individual possui seu próprio alerta prévio definido, usa o dela; caso contrário, usa a regra geral
+    let maxAtencao = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMax) ?? 2);
+    if (alertaDiasTarefa !== undefined && alertaDiasTarefa !== null && alertaDiasTarefa !== '' && !isNaN(Number(alertaDiasTarefa))) {
+      maxAtencao = Number(alertaDiasTarefa);
+    }
+
+    if (diffDias < minAtencao) {
+      const diasAtraso = Math.abs(diffDias);
+      const txtAtraso = diffDias < 0 
+        ? `${diasAtraso} ${diasAtraso === 1 ? 'dia atrasado' : 'dias atrasados'}`
+        : 'Vence hoje!';
+      return {
+        tipo: 'atrasado',
+        dias: diffDias,
+        dotClass: 'dot-red',
+        textoPrazo: txtAtraso
+      };
+    }
+
+    if (diffDias >= minAtencao && diffDias <= maxAtencao) {
+      let txt = `${diffDias} ${diffDias === 1 ? 'dia restante' : 'dias restantes'}`;
+      if (diffDias === 0) txt = 'Vence hoje!';
+      return {
+        tipo: 'atencao',
+        dias: diffDias,
+        dotClass: 'dot-yellow',
+        textoPrazo: txt
+      };
+    }
+
+    return {
+      tipo: 'emdia',
+      dias: diffDias,
+      dotClass: 'dot-green',
+      textoPrazo: `${diffDias} dias restantes`
+    };
+  }
+
+  function atualizarTextosRegrasPrazoUI() {
+    const minVal = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMin) ?? 0);
+    const maxVal = Number((AppState.regrasPrazo && AppState.regrasPrazo.diasAtencaoMax) ?? 2);
+
+    const txtAtrasado = minVal === 0 ? 'Menor que 0 dias (< 0)' : `Menor que ${minVal} dias (< ${minVal})`;
+    const txtAtencao = `${minVal} a ${maxVal} dias`;
+    const txtEmDia = `Mais de ${maxVal} dias (> ${maxVal})`;
+
+    const prevVerde = document.getElementById('previewRegraVerde');
+    const prevVermelho = document.getElementById('previewRegraVermelho');
+    if (prevVerde) prevVerde.value = txtEmDia;
+    if (prevVermelho) prevVermelho.value = txtAtrasado;
+
+    const inputMin = document.getElementById('regraAmareloMin');
+    const inputMax = document.getElementById('regraAmareloMax');
+    if (inputMin) inputMin.value = minVal;
+    if (inputMax) inputMax.value = maxVal;
+    atualizarPreviewRegrasPrazo();
+    atualizarSimulacaoDatasRegra();
+  }
+
+  function formatarDataSimulacao(d) {
+    const dia = String(d.getDate()).padStart(2, '0');
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dia}/${mes}`;
+  }
+
+  function atualizarSimulacaoDatasRegra() {
+    const elHoje = document.getElementById('simDataHoje');
+    const elVerde = document.getElementById('simDataVerde');
+    const elAmarelo = document.getElementById('simDataAmarelo');
+    const elVermelho = document.getElementById('simDataVermelho');
+    if (!elHoje || !elVerde || !elAmarelo || !elVermelho) return;
+
+    let minVal = 0;
+    let maxVal = 2;
+
+    const inMin = document.getElementById('modalRegraAmareloMin');
+    const inMax = document.getElementById('modalRegraAmareloMax');
+    if (inMin && inMax) {
+      minVal = parseInt(inMin.value, 10);
+      maxVal = parseInt(inMax.value, 10);
+      if (isNaN(minVal)) minVal = 0;
+      if (isNaN(maxVal) || maxVal < 0) maxVal = 0;
+    }
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    elHoje.textContent = formatarDataSimulacao(hoje);
+
+    const dAmareloInicio = new Date(hoje.getTime() + minVal * 24 * 60 * 60 * 1000);
+    const dAmareloFim = new Date(hoje.getTime() + maxVal * 24 * 60 * 60 * 1000);
+    elAmarelo.textContent = `${formatarDataSimulacao(dAmareloInicio)} até ${formatarDataSimulacao(dAmareloFim)} (${minVal} a ${maxVal} dias)`;
+
+    const dVerdeInicio = new Date(hoje.getTime() + (maxVal + 1) * 24 * 60 * 60 * 1000);
+    elVerde.textContent = `A partir de ${formatarDataSimulacao(dVerdeInicio)} (mais de ${maxVal} dias)`;
+
+    if (minVal === 0) {
+      const dOntem = new Date(hoje.getTime() - 1 * 24 * 60 * 60 * 1000);
+      elVermelho.textContent = `Até ontem ${formatarDataSimulacao(dOntem)} (já vencido)`;
+    } else {
+      const dLimiteAtraso = new Date(hoje.getTime() + (minVal - 1) * 24 * 60 * 60 * 1000);
+      elVermelho.textContent = `Até ${formatarDataSimulacao(dLimiteAtraso)} (menos de ${minVal} dias)`;
+    }
+  }
+
+  function atualizarPreviewRegrasPrazo() {
+    const inputMin = document.getElementById('regraAmareloMin');
+    const inputMax = document.getElementById('regraAmareloMax');
+    if (!inputMin || !inputMax) return;
+
+    let minVal = parseInt(inputMin.value, 10);
+    let maxVal = parseInt(inputMax.value, 10);
+
+    if (isNaN(minVal)) minVal = 0;
+    if (isNaN(maxVal)) maxVal = Math.max(minVal, 2);
+
+    const prevVerde = document.getElementById('previewRegraVerde');
+    const prevVermelho = document.getElementById('previewRegraVermelho');
+    if (prevVerde) prevVerde.value = `Mais de ${maxVal} dias (> ${maxVal})`;
+    if (prevVermelho) prevVermelho.value = minVal === 0 ? 'Menor que 0 dias (< 0)' : `Menor que ${minVal} dias (< ${minVal})`;
+  }
+
+  function submeterFormRegraPrazo(e) {
+    e.preventDefault();
+    if (!isSuperAdminGustavo()) {
+      mostrarToast('Apenas administradores podem alterar a regra de prazos.', 'warning');
+      return;
+    }
+
+    const minVal = parseInt(document.getElementById('regraAmareloMin').value, 10);
+    const maxVal = parseInt(document.getElementById('regraAmareloMax').value, 10);
+
+    if (isNaN(minVal) || isNaN(maxVal) || minVal < 0 || maxVal < minVal) {
+      mostrarToast('Por favor, informe valores válidos (o valor Até deve ser maior ou igual ao valor De).', 'warning');
+      return;
+    }
+
+    const novasRegras = {
+      diasAtencaoMin: minVal,
+      diasAtencaoMax: maxVal
+    };
+
+    AppState.regrasPrazo = novasRegras;
+    atualizarTextosRegrasPrazoUI();
+    atualizarDashboardCards();
+    renderizarTabelao();
+
+    const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading('Salvando regra de prazos...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          ocultarLoading();
+          if (res && res.sucesso && res.regrasPrazo) {
+            AppState.regrasPrazo = res.regrasPrazo;
+            atualizarTextosRegrasPrazoUI();
+            atualizarDashboardCards();
+            renderizarTabelao();
+          }
+          mostrarToast((res && res.mensagem) || 'Regras de prazos atualizadas com sucesso!', 'success');
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          mostrarToast('Erro ao gravar regras na planilha: ' + (err.message || err), 'danger');
+        })
+        .salvarRegrasPrazo(novasRegras, emailSolicitante);
+    } else {
+      mostrarToast('Regras de prazos salvas localmente!', 'success');
+    }
+  }
+
+  function alternarDrawer() {
+    if (!isSuperAdminGustavo()) return;
+    alternarAba(AppState.abaAtiva === 'tabelao' ? 'acessos' : 'tabelao');
+  }
+
+  /**
+   * ATUALIZAÇÃO DOS CARDS DO DASHBOARD
+   */
+  function atualizarDashboardCards() {
+    const tarefas = AppState.tarefas || [];
+    const respFiltro = AppState.filtros.responsavel;
+
+    const tarefasBase = respFiltro === 'todos'
+      ? tarefas
+      : tarefas.filter(t => {
+          const respNomes = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+          return respNomes.indexOf(respFiltro.toLowerCase()) !== -1;
+        });
+
+    let total = tarefasBase.length;
+    let emDia = 0;
+    let atencao = 0;
+    let atrasado = 0;
+    let concluido = 0;
+
+    let critAlta = 0;
+    let critMedia = 0;
+    let critBaixa = 0;
+
+    tarefasBase.forEach(t => {
+      if (t.status === 'Concluída') {
+        concluido++;
+      } else {
+        const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+        if (calc.tipo === 'emdia' || calc.tipo === 'sem_data') emDia++;
+        else if (calc.tipo === 'atencao') atencao++;
+        else if (calc.tipo === 'atrasado') atrasado++;
+      }
+
+      const c = (t.criticidade || 'Média').toLowerCase();
+      if (c === 'alta') critAlta++;
+      else if (c === 'baixa') critBaixa++;
+      else critMedia++;
+    });
+
+    const cardTotal = document.getElementById('cardTotal');
+    const cardEmDia = document.getElementById('cardEmDia');
+    const cardAtencao = document.getElementById('cardAtencao');
+    const cardAtrasado = document.getElementById('cardAtrasado');
+    const cardConcluido = document.getElementById('cardConcluido') || document.getElementById('cardConcluidas');
+
+    const cardCritAlta = document.getElementById('cardCritAlta');
+    const cardCritMedia = document.getElementById('cardCritMedia');
+    const cardCritBaixa = document.getElementById('cardCritBaixa');
+
+    if (cardTotal) cardTotal.textContent = total;
+    if (cardEmDia) cardEmDia.textContent = emDia;
+    if (cardAtencao) cardAtencao.textContent = atencao;
+    if (cardAtrasado) cardAtrasado.textContent = atrasado;
+    if (cardConcluido) cardConcluido.textContent = concluido;
+
+    if (cardCritAlta) cardCritAlta.textContent = critAlta;
+    if (cardCritMedia) cardCritMedia.textContent = critMedia;
+    if (cardCritBaixa) cardCritBaixa.textContent = critBaixa;
+  }
+
+  /**
+   * FILTRO AO CLICAR NOS CARDS DO DASHBOARD
+   */
+  function filtrarPorCard(tipo) {
+    if (tipo === 'todos') {
+      AppState.filtros.status = 'todos';
+      AppState.filtros.criticidade = 'todos';
+      AppState.filtros.busca = '';
+    } else if (tipo === 'emdia' || tipo === 'atencao' || tipo === 'atrasado') {
+      AppState.filtros.status = tipo;
+    } else if (tipo === 'concluido') {
+      AppState.filtros.status = 'Concluída';
+    } else if (tipo === 'crit-alta') {
+      AppState.filtros.criticidade = 'Alta';
+    } else if (tipo === 'crit-media') {
+      AppState.filtros.criticidade = 'Média';
+    } else if (tipo === 'crit-baixa') {
+      AppState.filtros.criticidade = 'Baixa';
+    }
+
+    const selStatus = document.getElementById('filterStatus');
+    const selCrit = document.getElementById('filterCriticidade');
+    if (selStatus) selStatus.value = AppState.filtros.status;
+    if (selCrit) selCrit.value = AppState.filtros.criticidade;
+
+    renderizarTabelao();
+  }
+
+  function alternarOrdenacaoColuna(coluna) {
+    if (coluna === 'data') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'dataAsc' ? 'dataDesc' : 'dataAsc';
+    } else if (coluna === 'nome') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'nomeAsc' ? 'nomeDesc' : 'nomeAsc';
+    } else if (coluna === 'criticidade') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'critDesc' ? 'critAsc' : 'critDesc';
+    } else if (coluna === 'status') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'statusAsc' ? 'statusDesc' : 'statusAsc';
+    } else if (coluna === 'responsavel') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'respAsc' ? 'respDesc' : 'respAsc';
+    } else if (coluna === 'descricao') {
+      AppState.filtros.ordenacao = AppState.filtros.ordenacao === 'descAsc' ? 'descDesc' : 'descAsc';
+    }
+    atualizarIconesOrdenacao();
+    renderizarTabelao();
+  }
+
+  function atualizarIconesOrdenacao() {
+    const iconData = document.getElementById('sortIconData') || document.getElementById('iconSortData');
+    const iconNome = document.getElementById('sortIconNome') || document.getElementById('iconSortNome');
+    const iconCrit = document.getElementById('sortIconCrit') || document.getElementById('iconSortCrit');
+    const iconStatus = document.getElementById('sortIconStatus') || document.getElementById('iconSortStatus');
+    const iconResp = document.getElementById('sortIconResp') || document.getElementById('iconSortResp');
+    const iconDesc = document.getElementById('sortIconDesc') || document.getElementById('iconSortDesc');
+    const ord = AppState.filtros.ordenacao;
+
+    const mapeamento = [
+      { el: iconData, asc: 'dataAsc', desc: 'dataDesc' },
+      { el: iconNome, asc: 'nomeAsc', desc: 'nomeDesc' },
+      { el: iconCrit, asc: 'critAsc', desc: 'critDesc' },
+      { el: iconStatus, asc: 'statusAsc', desc: 'statusDesc' },
+      { el: iconResp, asc: 'respAsc', desc: 'respDesc' },
+      { el: iconDesc, asc: 'descAsc', desc: 'descDesc' }
+    ];
+
+    mapeamento.forEach(item => {
+      if (!item.el) return;
+      if (ord === item.asc) {
+        item.el.textContent = '▲';
+        item.el.classList.add('sort-active');
+      } else if (ord === item.desc) {
+        item.el.textContent = '▼';
+        item.el.classList.add('sort-active');
+      } else {
+        item.el.textContent = '↕';
+        item.el.classList.remove('sort-active');
+      }
+    });
+  }
+
+  /**
+   * RENDERIZAÇÃO DO TABELÃO
+   */
+  function renderizarTabelao() {
+    const tbody = document.getElementById('tabelaoBody') || document.getElementById('tabelaoTarefasBody');
+    if (!tbody) return;
+
+    let filtradas = [...AppState.tarefas];
+
+    // 1. Filtro de Responsável
+    if (AppState.filtros.responsavel !== 'todos') {
+      const respFiltro = AppState.filtros.responsavel.toLowerCase().trim();
+      filtradas = filtradas.filter(t => {
+        const listaNomes = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+        const listaEmails = String(t.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+        return listaNomes.indexOf(respFiltro) !== -1 || listaEmails.indexOf(respFiltro) !== -1;
+      });
+    }
+
+    // 2. Filtro de Status / Farol
+    if (AppState.filtros.status !== 'todos') {
+      const st = AppState.filtros.status;
+      if (st === 'Concluída' || st === 'Pendente' || st === 'Em Andamento') {
+        filtradas = filtradas.filter(t => t.status === st);
+      } else if (st === 'emdia' || st === 'atencao' || st === 'atrasado') {
+        filtradas = filtradas.filter(t => {
+          if (t.status === 'Concluída') return false;
+          const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+          return calc.tipo === st;
+        });
+      }
+    }
+
+    // 3. Filtro de Criticidade
+    if (AppState.filtros.criticidade !== 'todos') {
+      filtradas = filtradas.filter(t => (t.criticidade || 'Média').toLowerCase() === AppState.filtros.criticidade.toLowerCase());
+    }
+
+    // 4. Filtro de Busca por texto
+    if (AppState.filtros.busca) {
+      const b = AppState.filtros.busca.toLowerCase();
+      filtradas = filtradas.filter(t =>
+        (t.nome && t.nome.toLowerCase().includes(b)) ||
+        (t.responsavel && t.responsavel.toLowerCase().includes(b)) ||
+        (t.descricao && t.descricao.toLowerCase().includes(b)) ||
+        (t.status && t.status.toLowerCase().includes(b)) ||
+        (t.criticidade && t.criticidade.toLowerCase().includes(b))
+      );
+    }
+
+    // 5. Ordenação por todas as colunas
+    const ord = AppState.filtros.ordenacao;
+    filtradas.sort((a, b) => {
+      if (ord === 'dataAsc') {
+        return (a.dataEntrega || '9999-99-99').localeCompare(b.dataEntrega || '9999-99-99');
+      } else if (ord === 'dataDesc') {
+        return (b.dataEntrega || '').localeCompare(a.dataEntrega || '');
+      } else if (ord === 'nomeAsc') {
+        return (a.nome || '').localeCompare(b.nome || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'nomeDesc') {
+        return (b.nome || '').localeCompare(a.nome || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'critDesc') {
+        const peso = { 'Alta': 3, 'Média': 2, 'Baixa': 1 };
+        return (peso[b.criticidade || 'Média'] || 0) - (peso[a.criticidade || 'Média'] || 0);
+      } else if (ord === 'critAsc') {
+        const peso = { 'Alta': 3, 'Média': 2, 'Baixa': 1 };
+        return (peso[a.criticidade || 'Média'] || 0) - (peso[b.criticidade || 'Média'] || 0);
+      } else if (ord === 'statusAsc') {
+        const pesoStatus = (t) => {
+          if (t.status === 'Concluída') return 4;
+          const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+          if (calc.tipo === 'atrasado') return 1;
+          if (calc.tipo === 'atencao') return 2;
+          return 3;
+        };
+        const diff = pesoStatus(a) - pesoStatus(b);
+        return diff !== 0 ? diff : (a.dataEntrega || '').localeCompare(b.dataEntrega || '');
+      } else if (ord === 'statusDesc') {
+        const pesoStatus = (t) => {
+          if (t.status === 'Concluída') return 4;
+          const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+          if (calc.tipo === 'atrasado') return 1;
+          if (calc.tipo === 'atencao') return 2;
+          return 3;
+        };
+        const diff = pesoStatus(b) - pesoStatus(a);
+        return diff !== 0 ? diff : (b.dataEntrega || '').localeCompare(a.dataEntrega || '');
+      } else if (ord === 'respAsc') {
+        return (a.responsavel || '').localeCompare(b.responsavel || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'respDesc') {
+        return (b.responsavel || '').localeCompare(a.responsavel || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'descAsc') {
+        return (a.descricao || '').localeCompare(b.descricao || '', undefined, { sensitivity: 'base' });
+      } else if (ord === 'descDesc') {
+        return (b.descricao || '').localeCompare(a.descricao || '', undefined, { sensitivity: 'base' });
+      }
+      return 0;
+    });
+
+    renderizarListaMobile(filtradas);
+    if (filtradas.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7">
+            <div class="table-empty-box">
+              <div style="font-size:36px; margin-bottom:8px;">📋</div>
+              <strong>Nenhuma tarefa encontrada</strong>
+              <p style="font-size:0.85rem; margin-top:4px;">Ajuste os filtros ou crie uma nova tarefa pelo botão "+ Nova tarefa" acima.</p>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    let html = '';
+    const usuarioAtual = AppState.usuarioLogado;
+
+    filtradas.forEach(tarefa => {
+      const calc = calcularStatusPrazo(tarefa.dataEntrega, tarefa.status, tarefa.alertaDias);
+      const dataFormatada = formatarDataPtBr(tarefa.dataEntrega);
+
+      let podeEditar = false;
+      if (usuarioAtual) {
+        const emailU = (usuarioAtual.email || '').toLowerCase().trim();
+        const nomeU = (usuarioAtual.nome || '').toLowerCase().trim();
+        const isSomenteLeitura = isUsuarioApenasLeitura(emailU, nomeU);
+
+        if (!isSomenteLeitura) {
+          if (usuarioAtual.perfil === 'Administrador') {
+            podeEditar = true;
+          } else {
+            const respTarefasNomes = String(tarefa.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+            const respTarefasEmails = String(tarefa.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+            const isCriador = emailU && String(tarefa.criadoPor || '').toLowerCase().trim() === emailU;
+            podeEditar = (emailU && respTarefasEmails.indexOf(emailU) !== -1) ||
+                         (nomeU && respTarefasNomes.indexOf(nomeU) !== -1) ||
+                         isCriador;
+          }
+        }
+      }
+
+      const crit = tarefa.criticidade || 'Média';
+      const critClass = crit === 'Alta' ? 'crit-alta' : (crit === 'Baixa' ? 'crit-baixa' : 'crit-media');
+
+      html += `
+        <tr class="${tarefa.status === 'Concluída' ? 'task-row-completed' : ''}">
+          <td style="text-align:center;">
+            <span class="status-dot ${calc.dotClass}" title="${escapeHtml(calc.textoPrazo)}"></span>
+          </td>
+          <td style="text-align:center;">
+            <span class="pill-badge pill-criticidade ${critClass}" style="font-size:0.72rem; padding:3px 8px;">
+              ${escapeHtml(crit)}
+            </span>
+          </td>
+          <td>
+            ${tarefa._bloqueado || String(tarefa.nome || '').startsWith('ENC:v1:') ? `
+              <span class="badge-locked-content" onclick="abrirModalCofre()" title="Clique para inserir a chave e desbloquear">
+                🔒 Conteúdo Protegido · Desbloquear
+              </span>
+            ` : `
+              <span class="task-project-name">${escapeHtml(tarefa.nome)}</span>
+            `}
+          </td>
+          <td>
+            <div class="user-cell-wrap">
+              <div class="avatar-circle-sm">${obterIniciais(tarefa.responsavel)}</div>
+              <strong>${escapeHtml(formatarNomeCurto(tarefa.responsavel))}</strong>
+            </div>
+          </td>
+          <td style="text-align:center;">
+            <div style="font-weight:700; color:var(--text-primary);">${dataFormatada}</div>
+            <div style="font-size:0.7rem; color:var(--text-muted);">${escapeHtml(calc.textoPrazo)}</div>
+          </td>
+          <td>
+            ${tarefa._bloqueado || String(tarefa.descricao || '').startsWith('ENC:v1:') ? `
+              <span class="badge-locked-content" onclick="abrirModalCofre()" title="Clique para inserir a chave e desbloquear">
+                🔒 Protegido por chave RH
+              </span>
+            ` : `
+              <div class="desc-text-clamp" title="${escapeHtml(tarefa.descricao || '')}">
+                ${escapeHtml(tarefa.descricao || '-')}
+              </div>
+            `}
+          </td>
+          <td style="text-align:center;">
+            ${podeEditar ? `
+              <div style="display:flex; justify-content:center; gap:6px;">
+                <button class="icon-btn-ghost btn-complete" onclick="alternarConclusao1Clique('${tarefa.id}')" title="${tarefa.status === 'Concluída' ? 'Reabrir tarefa' : 'Concluir tarefa'}">
+                  ${tarefa.status === 'Concluída' ? '↩️' : '✅'}
+                </button>
+                <button class="icon-btn-ghost" onclick="abrirModalEdicao('${tarefa.id}')" title="Editar tarefa">
+                  ✏️
+                </button>
+                <button class="icon-btn-ghost" onclick="confirmarExclusao('${tarefa.id}')" title="Excluir tarefa">
+                  🗑️
+                </button>
+              </div>
+            ` : `
+              <div style="display:flex; justify-content:center;">
+                <span class="icon-btn-ghost" disabled title="Bloqueado: Apenas ${escapeHtml(formatarNomeCurto(tarefa.responsavel))} ou Administrador pode editar.">
+                  🔒
+                </span>
+              </div>
+            `}
+          </td>
+        </tr>
+      `;
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  /**
+   * ABA DE RESPONSÁVEIS (CADASTRO, EDIÇÃO, EXCLUSÃO E LISTAGEM)
+   */
+  function renderizarTelaAcessos() {
+    const u = AppState.usuarioLogado;
+    const isAdminUser = u && u.perfil === 'Administrador';
+    const inputMin = document.getElementById('regraAmareloMin');
+    const inputMax = document.getElementById('regraAmareloMax');
+    const btnSalvarRegra = document.getElementById('btnSalvarRegraPrazo');
+    const avisoBloqueio = document.getElementById('avisoBloqueioRegra');
+
+    if (inputMin) inputMin.disabled = !isAdminUser;
+    if (inputMax) inputMax.disabled = !isAdminUser;
+    if (btnSalvarRegra) btnSalvarRegra.style.display = isAdminUser ? 'inline-flex' : 'none';
+    if (avisoBloqueio) avisoBloqueio.style.display = isAdminUser ? 'none' : 'block';
+
+    const tbody = document.getElementById('usuariosAcessosBody');
+    const countEl = document.getElementById('countResponsaveis');
+    if (countEl) countEl.textContent = AppState.usuarios.length;
+    if (!tbody) return;
+
+    if (AppState.usuarios.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="table-empty-box">
+              <strong>Nenhum responsável cadastrado</strong>
+              <p style="font-size:0.85rem; margin-top:4px;">Utilize o formulário acima para cadastrar os responsáveis pelas tarefas.</p>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    let html = '';
+    AppState.usuarios.forEach(user => {
+      const uNome = String(user.nome || '').trim().toLowerCase();
+      const uEmail = String(user.email || '').trim().toLowerCase();
+      const totalTasks = AppState.tarefas.filter(t => {
+        const respList = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+        const emailList = String(t.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+        return (uNome && respList.includes(uNome)) || (uEmail && emailList.includes(uEmail));
+      }).length;
+
+      const isAdmin = user.perfil === 'Administrador';
+
+      html += `
+        <tr>
+          <td>
+            <div class="user-cell-wrap">
+              <div class="avatar-circle-sm" style="background:var(--brand-primary); color:#FFF;">${obterIniciais(user.nome)}</div>
+              <div>
+                <strong>${escapeHtml(user.nome)}</strong>
+                <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(user.id)}</div>
+              </div>
+            </div>
+          </td>
+          <td>${escapeHtml(user.email || '-')}</td>
+          <td>${escapeHtml(user.cargo || 'RH')}</td>
+          <td style="text-align:center;">
+            <span class="pill-badge ${isAdmin ? 'pill-green' : 'pill-equal'}">
+              ${isAdmin ? '👥 Todos' : '👤 Responsável'}
+            </span>
+          </td>
+          <td style="text-align:center;">
+            <strong>${totalTasks}</strong>
+          </td>
+          <td style="text-align:center;">
+            <div style="display:flex; justify-content:center; gap:8px;">
+              <button class="icon-btn-ghost" onclick="editarResponsavel('${escapeHtml(user.id)}', '${escapeHtml(user.email || '')}')" title="Editar responsável">
+                ✏️
+              </button>
+              <button class="icon-btn-ghost" onclick="confirmarExclusaoResponsavel('${escapeHtml(user.id)}', '${escapeHtml(user.email || '')}', '${escapeHtml(user.nome || '')}')" title="Remover responsável">
+                🗑️
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  function submeterFormResponsavel(e) {
+    e.preventDefault();
+    const id = document.getElementById('respId').value.trim();
+    const emailOriginalEl = document.getElementById('respEmailOriginal');
+    const emailOriginal = emailOriginalEl ? emailOriginalEl.value.trim() : '';
+    const nome = document.getElementById('respNome').value.trim();
+    const email = document.getElementById('respEmail').value.trim();
+    const cargo = document.getElementById('respCargo').value.trim() || 'RH Corporativo';
+    const perfil = document.getElementById('respPerfil').value || 'Colaborador';
+
+    if (!nome) {
+      mostrarToast('Informe o nome do responsável.', 'warning');
+      return;
+    }
+
+    const dados = { id, emailOriginal, nome, email, cargo, perfil, ativo: true };
+    const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+
+    limparFormResponsavel();
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading(id ? 'Atualizando responsável...' : 'Cadastrando responsável...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          ocultarLoading();
+          if (res && res.sucesso) {
+            if (res.usuarios) {
+              AppState.usuarios = res.usuarios;
+              preencherSelectsUsuarios();
+              renderizarTelaAcessos();
+            } else {
+              carregarDadosIniciais();
+            }
+            mostrarToast(res.mensagem || 'Responsável salvo na planilha!', 'success');
+          } else {
+            mostrarToast((res && res.mensagem) || 'Erro ao salvar na planilha.', 'danger');
+          }
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          mostrarToast('Erro ao gravar na planilha: ' + (err.message || err), 'danger');
+        })
+        .salvarUsuario(dados, emailSolicitante);
+    } else {
+      if (id || emailOriginal) {
+        const idx = AppState.usuarios.findIndex(u => (emailOriginal && u.email && u.email.toLowerCase() === emailOriginal.toLowerCase()) || (id && u.id === id));
+        if (idx !== -1) AppState.usuarios[idx] = { ...AppState.usuarios[idx], ...dados };
+        mostrarToast('Responsável atualizado!', 'success');
+      } else {
+        dados.id = 'USR-' + ('00' + (AppState.usuarios.length + 1)).slice(-3);
+        AppState.usuarios.push(dados);
+        mostrarToast('Novo responsável adicionado!', 'success');
+      }
+      salvarMockLocalSeNecessario();
+      preencherSelectsUsuarios();
+      renderizarTelaAcessos();
+    }
+  }
+
+  function editarResponsavel(id, email) {
+    let user = null;
+    if (email) {
+      user = AppState.usuarios.find(u => String(u.email || '').toLowerCase() === String(email).toLowerCase());
+    }
+    if (!user && id) {
+      user = AppState.usuarios.find(u => String(u.id) === String(id));
+    }
+    if (!user) return;
+
+    document.getElementById('respId').value = user.id || '';
+    const emailOrigEl = document.getElementById('respEmailOriginal');
+    if (emailOrigEl) emailOrigEl.value = user.email || '';
+    document.getElementById('respNome').value = user.nome || '';
+    document.getElementById('respEmail').value = user.email || '';
+    document.getElementById('respCargo').value = user.cargo || '';
+    document.getElementById('respPerfil').value = user.perfil || 'Colaborador';
+
+    const titleEl = document.getElementById('formRespTitle');
+    if (titleEl) titleEl.textContent = `Editando Responsável: ${user.nome}`;
+
+    const btnSalvar = document.getElementById('btnSalvarResp');
+    if (btnSalvar) btnSalvar.textContent = 'Salvar Alterações';
+
+    const btnCancelar = document.getElementById('btnCancelarResp');
+    if (btnCancelar) btnCancelar.style.display = 'inline-flex';
+
+    document.getElementById('respNome').focus();
+  }
+
+  function limparFormResponsavel() {
+    const form = document.getElementById('formResponsavel');
+    if (form) form.reset();
+    document.getElementById('respId').value = '';
+    const emailOrigEl = document.getElementById('respEmailOriginal');
+    if (emailOrigEl) emailOrigEl.value = '';
+
+    const titleEl = document.getElementById('formRespTitle');
+    if (titleEl) titleEl.textContent = 'Cadastrar Responsável';
+
+    const btnSalvar = document.getElementById('btnSalvarResp');
+    if (btnSalvar) btnSalvar.textContent = '+ Adicionar Responsável';
+
+    const btnCancelar = document.getElementById('btnCancelarResp');
+    if (btnCancelar) btnCancelar.style.display = 'none';
+  }
+
+  function confirmarExclusaoResponsavel(id, email, nome) {
+    let user = null;
+    if (email) {
+      user = AppState.usuarios.find(u => String(u.email || '').toLowerCase() === String(email).toLowerCase());
+    }
+    if (!user && id) {
+      user = AppState.usuarios.find(u => String(u.id) === String(id));
+    }
+    if (!user) {
+      user = { id: id, email: email, nome: nome || 'Responsável' };
+    }
+
+    const labelResp = user.email ? `${user.nome} (${user.email})` : user.nome;
+
+    abrirModalConfirmacao({
+      titulo: 'Remover responsável?',
+      mensagem: `Deseja realmente remover o colaborador "${labelResp}" da lista de responsáveis?`,
+      aoConfirmar: () => {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          mostrarLoading('Removendo responsável...');
+          google.script.run
+            .withSuccessHandler((res) => {
+              ocultarLoading();
+              if (res && res.sucesso) {
+                if (res.usuarios) {
+                  AppState.usuarios = res.usuarios;
+                  preencherSelectsUsuarios();
+                  renderizarTelaAcessos();
+                } else {
+                  carregarDadosIniciais();
+                }
+                mostrarToast('Responsável removido da planilha!', 'success');
+              } else {
+                mostrarToast((res && res.mensagem) || 'Erro ao remover da planilha.', 'danger');
+              }
+            })
+            .withFailureHandler((err) => {
+              ocultarLoading();
+              mostrarToast('Erro ao remover: ' + (err.message || err), 'danger');
+            })
+            .excluirUsuario(user.id, user.email, user.nome);
+        } else {
+          AppState.usuarios = AppState.usuarios.filter(u => {
+            if (user.email && u.email) return u.email.toLowerCase() !== user.email.toLowerCase();
+            return u.id !== user.id;
+          });
+          preencherSelectsUsuarios();
+          renderizarTelaAcessos();
+          salvarMockLocalSeNecessario();
+          mostrarToast('Responsável removido!', 'success');
+        }
+      }
+    });
+  }
+
+  function irParaAbaResponsaveis() {
+    if (!isSuperAdminGustavo()) return;
+    fecharModal();
+    alternarAba('acessos');
+    setTimeout(() => {
+      const inputNome = document.getElementById('respNome');
+      if (inputNome) inputNome.focus();
+    }, 100);
+  }
+
+  function alternarAba(aba) {
+    if (aba === 'acessos' && !isSuperAdminGustavo()) {
+      aba = 'tabelao';
+    }
+    AppState.abaAtiva = aba;
+    const viewTabelao = document.getElementById('viewTabelao');
+    const viewAcessos = document.getElementById('viewAcessos');
+    const btnDrawer = document.getElementById('btnMenuDrawer');
+
+    if (aba === 'tabelao') {
+      if (viewTabelao) viewTabelao.style.display = 'block';
+      if (viewAcessos) viewAcessos.style.display = 'none';
+      if (btnDrawer) btnDrawer.classList.remove('active');
+      renderizarTabelao();
+    } else {
+      if (viewTabelao) viewTabelao.style.display = 'none';
+      if (viewAcessos) viewAcessos.style.display = 'block';
+      if (btnDrawer) btnDrawer.classList.add('active');
+      renderizarTelaAcessos();
+    }
+  }
+
+  // GESTÃO DE RESPONSÁVEIS EM CHECKBOXES NO MODAL
+  let responsaveisMarcados = [];
+
+  function obterUsuariosDisponiveisTarefa() {
+    if (!AppState.usuarios || !Array.isArray(AppState.usuarios)) return [];
+    return AppState.usuarios.filter(u => {
+      if (!u) return false;
+      const emailU = String(u.email || '').toLowerCase().trim();
+      const n = String(u.nome || '').trim().toLowerCase();
+      // Oculta apenas os administradores que não recebem tarefas (Gustavo, Cris e Roniel)
+      // Jéssica aparece normalmente como opção de responsável!
+      return emailU !== 'gustavo_joaquim@carrefour.com' &&
+             emailU !== 'cristiane_oshiro@carrefour.com' &&
+             emailU !== 'roniel_varnei_viana_1@atacadao.com.br' &&
+             n !== 'cris' && !n.startsWith('cris ');
+    });
+  }
+
+  function renderizarCheckboxesResponsaveis() {
+    try {
+      const box = document.getElementById('boxCheckboxesResponsaveis');
+      const inputHidden = document.getElementById('taskResponsavelHidden');
+      const inputEmail = document.getElementById('taskEmailResponsavel');
+      if (!box) return;
+
+      const lista = obterUsuariosDisponiveisTarefa();
+      if (!lista || !lista.length) {
+        box.innerHTML = '<span style="font-size:0.76rem; color:var(--text-light); font-style:italic;">Nenhum colaborador disponível para atribuição</span>';
+        if (inputHidden) inputHidden.value = '';
+        if (inputEmail) inputEmail.value = '';
+        return;
+      }
+
+      let h = '';
+      const nomesFinais = [];
+      const emailsFinais = [];
+
+      lista.forEach(u => {
+        const nomeCompleto = String(u && u.nome ? u.nome : '').trim();
+        if (!nomeCompleto) return;
+        const primeiroNome = nomeCompleto.split(/\s+/)[0] || nomeCompleto;
+        const isChecked = (responsaveisMarcados || []).some(r => String(r && r.nome ? r.nome : '').trim().toLowerCase() === nomeCompleto.toLowerCase());
+
+        if (isChecked) {
+          nomesFinais.push(nomeCompleto);
+          if (u.email) emailsFinais.push(String(u.email).trim());
+        }
+
+        h += `
+          <label class="resp-checkbox-label ${isChecked ? 'checked' : ''}">
+            <input 
+              type="checkbox" 
+              class="resp-checkbox-input" 
+              value="${escapeHtml(nomeCompleto)}" 
+              data-email="${escapeHtml(u.email || '')}"
+              ${isChecked ? 'checked' : ''}
+              onchange="alternarCheckboxResponsavel('${escapeHtml(nomeCompleto)}', '${escapeHtml(u.email || '')}', this.checked)"
+            >
+            <span>${escapeHtml(primeiroNome)}</span>
+          </label>
+        `;
+      });
+
+      box.innerHTML = h;
+      if (inputHidden) inputHidden.value = nomesFinais.join(', ');
+      if (inputEmail) inputEmail.value = emailsFinais.join(', ');
+    } catch (err) {
+      console.error('Erro ao renderizar checkboxes de responsáveis:', err);
+    }
+  }
+
+  function alternarCheckboxResponsavel(nome, email, isChecked) {
+    nome = String(nome || '').trim();
+    if (!nome) return;
+    if (!Array.isArray(responsaveisMarcados)) responsaveisMarcados = [];
+
+    if (isChecked) {
+      if (!responsaveisMarcados.some(r => String(r && r.nome ? r.nome : '').trim().toLowerCase() === nome.toLowerCase())) {
+        if (!email && AppState.usuarios) {
+          const uObj = AppState.usuarios.find(u => String(u && u.nome ? u.nome : '').trim().toLowerCase() === nome.toLowerCase());
+          if (uObj && uObj.email) email = uObj.email;
+        }
+        responsaveisMarcados.push({ nome, email: email || '' });
+      }
+    } else {
+      responsaveisMarcados = responsaveisMarcados.filter(r => String(r && r.nome ? r.nome : '').trim().toLowerCase() !== nome.toLowerCase());
+    }
+    renderizarCheckboxesResponsaveis();
+  }
+
+  /**
+   * MODAL TAREFA (NOVA / EDITAR)
+   */
+  function abrirModalNovaTarefa() {
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode criar tarefas.', 'warning');
+      return;
+    }
+
+    if (!AppState.vaultDesbloqueado) {
+      AppState.acaoPendenteAposDesbloqueio = { tipo: 'novaTarefa' };
+      abrirModalCofre();
+      mostrarToast('Por favor, informe a chave do Cofre RH para criar tarefas protegidas.', 'warning');
+      return;
+    }
+
+    // 1. Abre o modal imediatamente para feedback instantâneo
+    const modal = document.getElementById('modalTarefa');
+    if (modal) modal.classList.add('active');
+
+    // 2. Prepara e limpa os campos de forma protegida contra qualquer falha
+    try {
+      const titleEl = document.getElementById('modalTarefaTitle');
+      if (titleEl) titleEl.textContent = 'Nova tarefa';
+
+      const inId = document.getElementById('taskId');
+      if (inId) inId.value = '';
+
+      const inNome = document.getElementById('taskNome');
+      if (inNome) inNome.value = '';
+
+      responsaveisMarcados = [];
+      const listaDisp = obterUsuariosDisponiveisTarefa();
+      const uLogado = AppState.usuarioLogado;
+      const uLogadoNome = String(uLogado && uLogado.nome ? uLogado.nome : '').trim().toLowerCase();
+
+      // Busca inteligente: identifica o usuário logado por e-mail ou nome para marcá-lo por padrão
+      const uLogadoEmail = String(uLogado && uLogado.email ? uLogado.email : '').trim().toLowerCase();
+      const matchUsuario = listaDisp.find(u => {
+        const uEmail = String(u && u.email ? u.email : '').trim().toLowerCase();
+        const uNome = String(u && u.nome ? u.nome : '').trim().toLowerCase();
+        if (uLogadoEmail && uEmail && (uEmail === uLogadoEmail || uEmail.indexOf(uLogadoEmail.split('@')[0]) !== -1 || uLogadoEmail.indexOf(uEmail.split('@')[0]) !== -1)) {
+          return true;
+        }
+        if (uLogadoNome && uNome) {
+          const pLogado = uLogadoNome.split(/\s+/)[0];
+          const pU = uNome.split(/\s+/)[0];
+          if (pLogado && pLogado.length > 2 && pLogado === pU) return true;
+          if (uNome.indexOf(uLogadoNome) !== -1 || uLogadoNome.indexOf(uNome) !== -1) return true;
+        }
+        return false;
+      });
+
+      if (matchUsuario) {
+        responsaveisMarcados.push({
+          nome: matchUsuario.nome,
+          email: matchUsuario.email || ''
+        });
+      } else if (uLogado && uLogado.nome && !isSuperAdminGustavo()) {
+        responsaveisMarcados.push({
+          nome: uLogado.nome,
+          email: uLogado.email || ''
+        });
+      } else if (listaDisp.length > 0) {
+        responsaveisMarcados.push({
+          nome: listaDisp[0].nome || 'Responsável',
+          email: listaDisp[0].email || ''
+        });
+      }
+      renderizarCheckboxesResponsaveis();
+
+      const inData = document.getElementById('taskDataEntrega');
+      if (inData) {
+        const futuro = new Date();
+        futuro.setDate(futuro.getDate() + 3);
+        inData.value = futuro.toISOString().split('T')[0];
+      }
+
+      const selCrit = document.getElementById('taskCriticidade');
+      if (selCrit) selCrit.value = 'Média';
+
+      const inDesc = document.getElementById('taskDescricao');
+      if (inDesc) inDesc.value = '';
+
+      const selStatus = document.getElementById('taskStatus');
+      if (selStatus) selStatus.value = 'Pendente';
+
+      const auditBox = document.getElementById('taskAuditInfo');
+      if (auditBox) {
+        auditBox.style.display = 'none';
+        auditBox.innerHTML = '';
+      }
+
+      const boxRegraModal = document.getElementById('boxRegraAmareloModal');
+      const inMin = document.getElementById('modalRegraAmareloMin');
+      const inMax = document.getElementById('modalRegraAmareloMax');
+      const regras = AppState.regrasPrazo || { diasAtencaoMin: 0, diasAtencaoMax: 2 };
+      if (inMin) inMin.value = 0;
+      if (inMax) {
+        inMax.value = Number(regras.diasAtencaoMax ?? 2);
+        inMax.readOnly = false;
+        inMax.title = 'A partir de quantos dias antes da entrega esta tarefa entra em alerta amarelo';
+      }
+      if (typeof atualizarSimulacaoDatasRegra === 'function') {
+        atualizarSimulacaoDatasRegra();
+      }
+
+      setTimeout(() => {
+        const inputFoco = document.getElementById('taskNome');
+        if (inputFoco) inputFoco.focus();
+      }, 60);
+    } catch (err) {
+      console.error('Erro ao preparar formulário de nova tarefa:', err);
+    }
+  }
+
+  function abrirModalEdicao(id) {
+    const tarefa = AppState.tarefas.find(t => String(t.id) === String(id));
+    if (!tarefa) return;
+
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode editar tarefas.', 'warning');
+      return;
+    }
+
+    if (!AppState.vaultDesbloqueado || tarefa._bloqueado || String(tarefa.nome || '').startsWith('ENC:v1:')) {
+      AppState.acaoPendenteAposDesbloqueio = { tipo: 'editar', id: id };
+      abrirModalCofre();
+      mostrarToast('Por favor, desbloqueie o Cofre RH para editar esta tarefa confidencial.', 'warning');
+      return;
+    }
+
+    const isAdmin = u && u.perfil === 'Administrador';
+    
+    // Suporte a múltiplos responsáveis na checagem de permissão
+    const respTarefasNomes = String(tarefa.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+    const respTarefasEmails = String(tarefa.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+    
+    const isCriador = u && u.email && String(tarefa.criadoPor || '').toLowerCase().trim() === String(u.email).toLowerCase().trim();
+    const isDono = u && (
+      (u.email && respTarefasEmails.indexOf(String(u.email).toLowerCase().trim()) !== -1) ||
+      (u.nome && respTarefasNomes.indexOf(String(u.nome).toLowerCase().trim()) !== -1) ||
+      isCriador
+    );
+
+    if (!isAdmin && !isDono) {
+      mostrarToast(`Apenas os responsáveis atribuídos (${tarefa.responsavel}), o criador ou Administrador podem editar.`, 'danger');
+      return;
+    }
+
+    const modal = document.getElementById('modalTarefa');
+    if (modal) modal.classList.add('active');
+
+    try {
+      const titleEl = document.getElementById('modalTarefaTitle');
+      if (titleEl) titleEl.textContent = `Editar tarefa (${tarefa.id})`;
+
+      const inId = document.getElementById('taskId');
+      if (inId) inId.value = tarefa.id || '';
+
+      const inNome = document.getElementById('taskNome');
+      if (inNome) inNome.value = tarefa.nome || '';
+
+      // Popula checkboxes com os responsáveis marcados da tarefa
+      responsaveisMarcados = [];
+      const nomesArray = String(tarefa.responsavel || '').split(',').map(s => s.trim()).filter(Boolean);
+      const emailsArray = String(tarefa.emailResponsavel || '').split(',').map(s => s.trim()).filter(Boolean);
+
+      nomesArray.forEach((n, idx) => {
+        let emailFound = emailsArray[idx] || '';
+        if (!emailFound && AppState.usuarios) {
+          const uCad = AppState.usuarios.find(x => String(x && x.nome ? x.nome : '').trim().toLowerCase() === n.toLowerCase());
+          if (uCad) emailFound = uCad.email || '';
+        }
+        responsaveisMarcados.push({ nome: n, email: emailFound });
+      });
+      renderizarCheckboxesResponsaveis();
+
+      const inData = document.getElementById('taskDataEntrega');
+      if (inData) inData.value = tarefa.dataEntrega || '';
+
+      const selCritEd = document.getElementById('taskCriticidade');
+      if (selCritEd) selCritEd.value = tarefa.criticidade || 'Média';
+
+      const desc = String(tarefa.descricao || '');
+      const inDesc = document.getElementById('taskDescricao');
+      if (inDesc) inDesc.value = desc;
+
+      const selStatus = document.getElementById('taskStatus');
+      if (selStatus) selStatus.value = tarefa.status || 'Pendente';
+
+      const auditBox = document.getElementById('taskAuditInfo');
+      if (auditBox) {
+        if (tarefa.criadoPor || tarefa.criadoEm || tarefa.editadoPor || tarefa.editadoEm) {
+          auditBox.style.display = 'block';
+          auditBox.innerHTML =
+            `<div><strong>Criado por:</strong> ${escapeHtml(tarefa.criadoPor || '-')} em ${escapeHtml(tarefa.criadoEm || '-')}</div>` +
+            `<div><strong>Última edição:</strong> ${escapeHtml(tarefa.editadoPor || '-')} em ${escapeHtml(tarefa.editadoEm || '-')}</div>`;
+        } else {
+          auditBox.style.display = 'none';
+          auditBox.innerHTML = '';
+        }
+      }
+
+      const inMin = document.getElementById('modalRegraAmareloMin');
+      const inMax = document.getElementById('modalRegraAmareloMax');
+      const regras = AppState.regrasPrazo || { diasAtencaoMin: 0, diasAtencaoMax: 2 };
+      if (inMin) inMin.value = 0;
+      if (inMax) {
+        if (tarefa.alertaDias !== undefined && tarefa.alertaDias !== null && tarefa.alertaDias !== '') {
+          inMax.value = Number(tarefa.alertaDias);
+        } else {
+          inMax.value = Number(regras.diasAtencaoMax ?? 2);
+        }
+        inMax.readOnly = false;
+        inMax.title = 'A partir de quantos dias antes da entrega esta tarefa entra em alerta amarelo';
+      }
+      if (typeof atualizarSimulacaoDatasRegra === 'function') {
+        atualizarSimulacaoDatasRegra();
+      }
+    } catch (err) {
+      console.error('Erro ao preencher modal de edição:', err);
+    }
+  }
+
+  function fecharModal() {
+    const modal = document.getElementById('modalTarefa');
+    if (modal) modal.classList.remove('active');
+  }
+
+  async function submeterFormTarefa(e) {
+    e.preventDefault();
+
+    if (!AppState.vaultDesbloqueado || !AppState.vaultCryptoKey) {
+      abrirModalCofre();
+      mostrarToast('Desbloqueie o Cofre RH com sua chave antes de salvar.', 'warning');
+      return;
+    }
+
+    const id = document.getElementById('taskId').value;
+    const nome = document.getElementById('taskNome').value.trim();
+    
+    // Pega todos os responsáveis marcados nos checkboxes e garante seus e-mails
+    const nomesResponsaveis = [];
+    const emailsResponsaveis = [];
+    (responsaveisMarcados || []).forEach(r => {
+      const n = String(r && r.nome ? r.nome : '').trim();
+      if (!n) return;
+      nomesResponsaveis.push(n);
+      let em = String(r && r.email ? r.email : '').trim();
+      if (!em && AppState.usuarios) {
+        const u = AppState.usuarios.find(x => String(x && x.nome ? x.nome : '').trim().toLowerCase() === n.toLowerCase());
+        if (u && u.email) em = String(u.email).trim();
+      }
+      if (em && emailsResponsaveis.indexOf(em) === -1) {
+        emailsResponsaveis.push(em);
+      }
+    });
+    const responsavel = nomesResponsaveis.join(', ');
+    const emailResponsavel = emailsResponsaveis.join(', ');
+
+    const dataEntrega = document.getElementById('taskDataEntrega').value;
+    const criticidade = (document.getElementById('taskCriticidade') ? document.getElementById('taskCriticidade').value : 'Média') || 'Média';
+    const descricao = document.getElementById('taskDescricao').value.trim();
+    const status = document.getElementById('taskStatus').value;
+
+    if (!nome || !responsavel || !dataEntrega) {
+      mostrarToast('Por favor, marque ao menos um responsável e preencha todos os campos obrigatórios (*)', 'warning');
+      return;
+    }
+
+    // Alerta prévio exclusivo desta tarefa (não altera outras tarefas nem a configuração global do sistema)
+    let alertaDias = null;
+    const inMaxEl = document.getElementById('modalRegraAmareloMax');
+    if (inMaxEl && inMaxEl.value !== '') {
+      const parsedAlerta = parseInt(inMaxEl.value, 10);
+      if (!isNaN(parsedAlerta) && parsedAlerta >= 0) {
+        alertaDias = parsedAlerta;
+      }
+    }
+
+    fecharModal();
+    mostrarLoading(id ? 'Criptografando e salvando...' : 'Criptografando e criando...');
+
+    const nomeCifrado = await CryptoVault.criptografar(nome, AppState.vaultCryptoKey);
+    const descCifrada = await CryptoVault.criptografar(descricao, AppState.vaultCryptoKey);
+
+    const dados = { id, nome: nomeCifrado, responsavel, emailResponsavel, dataEntrega, criticidade, descricao: descCifrada, status, alertaDias, idSessaoLog: AppState.idSessaoLog };
+    const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(async (res) => {
+          ocultarLoading();
+          if (res && res.sucesso) {
+            if (res.tarefas) {
+              AppState.tarefasRaw = res.tarefas;
+              await aplicarDescriptografiaTarefas();
+              atualizarDashboardCards();
+              renderizarTabelao();
+              renderizarTelaAcessos();
+            } else {
+              carregarDadosIniciais();
+            }
+            mostrarToast(res.mensagem || 'Tarefa salva na planilha!', 'success');
+          } else {
+            mostrarToast((res && res.mensagem) || 'Erro ao salvar na planilha.', 'danger');
+          }
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          mostrarToast('Erro ao gravar na planilha: ' + (err.message || err), 'danger');
+        })
+        .salvarTarefa(dados, emailSolicitante);
+    } else {
+      const agoraStr = new Date().toLocaleString('pt-BR');
+      const emailAtual = emailSolicitante || 'usuario@rhbanco.com.br';
+      const dadosDescriptografados = {
+        ...dados,
+        nome: nome,
+        descricao: descricao
+      };
+      if (id) {
+        const idx = AppState.tarefas.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          AppState.tarefas[idx] = {
+            ...AppState.tarefas[idx],
+            ...dadosDescriptografados,
+            editadoPor: emailAtual,
+            editadoEm: agoraStr
+          };
+        }
+        mostrarToast('Tarefa atualizada!', 'success');
+      } else {
+        dadosDescriptografados.id = 'TSK-' + Math.floor(1000 + Math.random() * 9000);
+        dadosDescriptografados.criadoPor = emailAtual;
+        dadosDescriptografados.criadoEm = agoraStr;
+        dadosDescriptografados.editadoPor = emailAtual;
+        dadosDescriptografados.editadoEm = agoraStr;
+        AppState.tarefas.unshift(dadosDescriptografados);
+        mostrarToast('Nova tarefa cadastrada!', 'success');
+      }
+      ocultarLoading();
+      salvarMockLocalSeNecessario();
+      atualizarDashboardCards();
+      renderizarTabelao();
+      renderizarTelaAcessos();
+    }
+  }
+
+  /**
+   * Conclui ou reabre a tarefa com apenas 1 clique direto na linha
+   */
+  function alternarConclusao1Clique(id) {
+    const tarefa = AppState.tarefas.find(t => t.id === id);
+    if (!tarefa) return;
+
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode alterar tarefas.', 'warning');
+      return;
+    }
+
+    const emailSolicitante = u ? u.email : '';
+    const statusDestino = tarefa.status === 'Concluída' ? 'Pendente' : 'Concluída';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      mostrarLoading(statusDestino === 'Concluída' ? 'Concluindo tarefa...' : 'Reabrindo tarefa...');
+      google.script.run
+        .withSuccessHandler(async (res) => {
+          ocultarLoading();
+          if (res && res.sucesso) {
+            if (res.tarefas) {
+              AppState.tarefasRaw = res.tarefas;
+              await aplicarDescriptografiaTarefas();
+            } else {
+              tarefa.status = res.novoStatus || statusDestino;
+            }
+            atualizarDashboardCards();
+            renderizarTabelao();
+          } else {
+            exibirTelaAcessoNegado((res && res.mensagem) || 'Erro ao alterar status da tarefa.', emailSolicitante);
+          }
+        })
+        .withFailureHandler((err) => {
+          ocultarLoading();
+          exibirTelaAcessoNegado('Erro ao conectar com a planilha: ' + (err.message || err), emailSolicitante);
+        })
+        .alternarConclusaoTarefa(id, emailSolicitante, AppState.idSessaoLog);
+    } else {
+      tarefa.status = statusDestino;
+      salvarMockLocalSeNecessario();
+      atualizarDashboardCards();
+      renderizarTabelao();
+    }
+  }
+
+  let acaoConfirmacaoPendente = null;
+
+  function abrirModalConfirmacao({ titulo, mensagem, aoConfirmar }) {
+    const titleEl = document.getElementById('confirmModalTitle');
+    const textEl = document.getElementById('confirmModalText');
+    const modal = document.getElementById('modalConfirmacao');
+    if (titleEl) titleEl.textContent = titulo || 'Confirmar exclusão';
+    if (textEl) textEl.textContent = mensagem || 'Tem certeza que deseja excluir este item?';
+    acaoConfirmacaoPendente = aoConfirmar || null;
+    if (modal) modal.classList.add('active');
+  }
+
+  function fecharModalConfirmacao() {
+    const modal = document.getElementById('modalConfirmacao');
+    if (modal) modal.classList.remove('active');
+    acaoConfirmacaoPendente = null;
+  }
+
+  function executarConfirmacaoExclusao() {
+    const fn = acaoConfirmacaoPendente;
+    fecharModalConfirmacao();
+    if (typeof fn === 'function') fn();
+  }
+
+  function confirmarExclusao(id) {
+    const tarefa = AppState.tarefas.find(t => t.id === id);
+    if (!tarefa) return;
+
+    const u = AppState.usuarioLogado;
+    if (u && isUsuarioApenasLeitura(u.email, u.nome)) {
+      mostrarToast('Seu usuário possui permissão exclusiva de visualização e não pode excluir tarefas.', 'warning');
+      return;
+    }
+
+    abrirModalConfirmacao({
+      titulo: 'Excluir tarefa?',
+      mensagem: `Deseja realmente excluir a tarefa "${tarefa.nome}"? Esta ação removerá o registro da planilha.`,
+      aoConfirmar: () => {
+        const emailSolicitante = AppState.usuarioLogado ? AppState.usuarioLogado.email : '';
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          mostrarLoading('Excluindo tarefa...');
+          google.script.run
+            .withSuccessHandler(async (res) => {
+              ocultarLoading();
+              if (res && res.sucesso) {
+                if (res.tarefas) {
+                  AppState.tarefasRaw = res.tarefas;
+                  await aplicarDescriptografiaTarefas();
+                  atualizarDashboardCards();
+                  renderizarTabelao();
+                  renderizarTelaAcessos();
+                } else {
+                  carregarDadosIniciais();
+                }
+                mostrarToast('Tarefa excluída da planilha!', 'success');
+              } else {
+                mostrarToast((res && res.mensagem) || 'Erro ao excluir da planilha.', 'danger');
+              }
+            })
+            .withFailureHandler((err) => {
+              ocultarLoading();
+              mostrarToast('Erro ao excluir: ' + (err.message || err), 'danger');
+            })
+            .excluirTarefa(id, emailSolicitante, AppState.idSessaoLog);
+        } else {
+          AppState.tarefas = AppState.tarefas.filter(t => t.id !== id);
+          salvarMockLocalSeNecessario();
+          atualizarDashboardCards();
+          renderizarTabelao();
+          renderizarTelaAcessos();
+          mostrarToast('Tarefa removida!', 'success');
+        }
+      }
+    });
+  }
+
+  function formatarDataPtBr(iso) {
+    if (!iso) return '-';
+    const p = String(iso).split('-');
+    if (p.length !== 3) return iso;
+    return `${p[2]}/${p[1]}/${p[0]}`;
+  }
+
+  function obterIniciais(nome) {
+    if (!nome) return 'RH';
+    const partes = String(nome).trim().split(' ');
+    if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function mostrarToast(mensagem, tipo = 'info') {
+    // Avisos flutuantes (toasts) desativados conforme solicitado
+  }
+
+  function gerarDadosMock() {
+    // Tenta carregar do localStorage se o usuário estiver testando localmente
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const salvo = localStorage.getItem('rh_tasks_local_db_v23');
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (parsed && Array.isArray(parsed.tarefas) && parsed.tarefas.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    const hoje = new Date();
+    function dRel(dias) {
+      const d = new Date(hoje.getTime() + dias * 24 * 60 * 60 * 1000);
+      return d.toISOString().split('T')[0];
+    }
+
+    const usuarios = [
+      { id: "USR-001", nome: "Iris Almeida Miranda", email: "iris_almeida_miranda@carrefour.com", cargo: "HRBP DVA", perfil: "Colaborador" },
+      { id: "USR-002", nome: "Kleber de Souza Lucena", email: "kleber_de_souza_lucena@carrefour.com", cargo: "HRBP BANCO", perfil: "Colaborador" },
+      { id: "USR-003", nome: "Sofia Oliveira Viriato de Freitas", email: "sofia_oliveira_viriato_de_freitas@atacadao.com.br", cargo: "HRBP JURIDICO, ASSUNTOS CORPORATIVOS E CDO", perfil: "Colaborador" },
+      { id: "USR-004", nome: "Gustavo Joaquim", email: "gustavo_joaquim@carrefour.com", cargo: "RH Corporativo", perfil: "Administrador" }
+    ];
+
+    const tarefas = [
+      {
+        id: "TSK-001",
+        nome: "Fechamento Folha Banco",
+        responsavel: "Kleber de Souza Lucena",
+        emailResponsavel: "kleber_de_souza_lucena@carrefour.com",
+        dataEntrega: dRel(4),
+        criticidade: "Alta",
+        descricao: "Validação encargos e provisões RH",
+        status: "Em Andamento",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "25/10/2026, 09:30:00"
+      },
+      {
+        id: "TSK-002",
+        nome: "Renovação Benefícios Corporativos",
+        responsavel: "Iris Almeida Miranda",
+        emailResponsavel: "iris_almeida_miranda@carrefour.com",
+        dataEntrega: dRel(1),
+        criticidade: "Média",
+        descricao: "Negociação de taxas e sinistralidade",
+        status: "Pendente",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "26/10/2026, 14:15:00"
+      },
+      {
+        id: "TSK-003",
+        nome: "Relatório People Analytics Q3",
+        responsavel: "Sofia Oliveira Viriato de Freitas",
+        emailResponsavel: "sofia_oliveira_viriato_de_freitas@atacadao.com.br",
+        dataEntrega: dRel(-2),
+        criticidade: "Alta",
+        descricao: "Apresentação com diretoria de RH",
+        status: "Pendente",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "20/10/2026, 11:00:00"
+      },
+      {
+        id: "TSK-004",
+        nome: "Onboarding Novos Talentos",
+        responsavel: "Iris Almeida Miranda, Kleber de Souza Lucena",
+        emailResponsavel: "iris_almeida_miranda@carrefour.com, kleber_de_souza_lucena@carrefour.com",
+        dataEntrega: dRel(6),
+        criticidade: "Baixa",
+        descricao: "Integração institucional e entrega de kits",
+        status: "Concluída",
+        criadoPor: "gustavo_joaquim@carrefour.com",
+        criadoEm: "18/10/2026, 10:00:00"
+      }
+    ];
+
+    return {
+      sucesso: true,
+      usuarios: usuarios,
+      tarefas: tarefas,
+      usuarioLogado: {
+        id: "USR-ADM",
+        nome: "Gustavo Joaquim",
+        email: "gustavo_joaquim@carrefour.com",
+        cargo: "RH Corporativo",
+        perfil: "Administrador"
+      },
+      regrasPrazo: {
+        diasAtencaoMin: 0,
+        diasAtencaoMax: 2
+      }
+    };
+  }
+
+  function salvarMockLocalSeNecessario() {
+    if (typeof google === 'undefined' && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('rh_tasks_local_db_v23', JSON.stringify({
+          sucesso: true,
+          usuarios: AppState.usuarios,
+          tarefas: AppState.tarefas,
+          usuarioLogado: AppState.usuarioLogado,
+          regrasPrazo: AppState.regrasPrazo
+        }));
+      } catch (e) {}
+    }
+  }
+
+  /**
+   * LISTA COMPACTA PARA CELULAR (2 linhas por tarefa)
+   */
+  function renderizarListaMobile(lista) {
+    const box = document.getElementById('mobileList');
+    if (!box) return;
+    const u = AppState.usuarioLogado;
+    const asc = AppState.filtros.ordenacao !== 'dataDesc';
+    let h = `<div class="m-sort-bar"><button class="m-sort-btn" onclick="alternarOrdenacaoColuna('data')">Entrega ${asc ? '↑' : '↓'}</button></div>`;
+    if (!lista.length) {
+      box.innerHTML = h + '<div class="table-empty-box">Nenhuma tarefa encontrada</div>';
+      return;
+    }
+    lista.forEach(t => {
+      const calc = calcularStatusPrazo(t.dataEntrega, t.status, t.alertaDias);
+      const p = (t.dataEntrega || '').split('-');
+      const dataCurta = p.length === 3 ? `${p[2]}/${p[1]}` : '-';
+      const respTarefasNomes = String(t.responsavel || '').split(',').map(s => s.trim().toLowerCase());
+      const respTarefasEmails = String(t.emailResponsavel || '').split(',').map(s => s.trim().toLowerCase());
+      const isLeituraMob = u && isUsuarioApenasLeitura(u.email, u.nome);
+      const isCriadorMob = u && u.email && String(t.criadoPor || '').toLowerCase().trim() === u.email.toLowerCase().trim();
+      const pode = u && !isLeituraMob && (u.perfil === 'Administrador' ||
+        (u.email && respTarefasEmails.indexOf(u.email.toLowerCase()) !== -1) ||
+        (u.nome && respTarefasNomes.indexOf(u.nome.toLowerCase()) !== -1) ||
+        isCriadorMob);
+      const crit = t.criticidade || 'Média';
+      const critClass = crit === 'Alta' ? 'crit-alta' : (crit === 'Baixa' ? 'crit-baixa' : 'crit-media');
+      const desc = t.descricao || '';
+      h += `
+        <div class="m-row ${t.status === 'Concluída' ? 'task-row-completed' : ''}">
+          <span class="status-dot ${calc.dotClass}" title="${escapeHtml(calc.textoPrazo)}"></span>
+          <div class="m-main">
+            <div class="m-line1">
+              ${t._bloqueado || String(t.nome || '').startsWith('ENC:v1:') ? `
+                <span class="badge-locked-content" onclick="abrirModalCofre()" style="font-size:0.75rem; padding:2px 8px;">🔒 Protegido</span>
+              ` : `
+                <span class="m-title">${escapeHtml(t.nome)}</span>
+              `}
+              <div style="display:inline-flex; align-items:center; gap:6px;">
+                <span class="pill-criticidade ${critClass}" style="padding:2px 6px; font-size:0.68rem;">${escapeHtml(crit)}</span>
+                <span class="m-date">${dataCurta}</span>
+              </div>
+            </div>
+            <div class="m-line2">${escapeHtml(formatarNomeCurto(t.responsavel))}${t._bloqueado ? ' · 🔒 Protegido por chave RH' : (desc ? ' · ' + escapeHtml(desc) : '')}</div>
+          </div>
+          <div class="m-actions">
+            ${pode ? `
+              <button class="icon-btn-ghost btn-complete" onclick="alternarConclusao1Clique('${t.id}')" title="${t.status === 'Concluída' ? 'Reabrir tarefa' : 'Concluir com 1 clique'}">${t.status === 'Concluída' ? '↩️' : '✅'}</button>
+              <button class="icon-btn-ghost" onclick="abrirModalEdicao('${t.id}')" title="Editar">✏️</button>
+              <button class="icon-btn-ghost" onclick="confirmarExclusao('${t.id}')" title="Excluir">🗑️</button>
+            ` : `<span class="icon-btn-ghost" title="Apenas o responsável ou Administrador pode editar">🔒</span>`}
+          </div>
+        </div>`;
+    });
+    box.innerHTML = h;
+  }
+
+  // EXPOSIÇÃO GLOBAL NO WINDOW (compatibilidade total com Apps Script IFRAME)
+  window.abrirModalNovaTarefa = abrirModalNovaTarefa;
+  window.abrirModalEdicao = abrirModalEdicao;
+  window.fecharModal = fecharModal;
+  window.filtrarPorCard = filtrarPorCard;
+  window.alternarOrdenacaoColuna = alternarOrdenacaoColuna;
+  window.alternarConclusao1Clique = alternarConclusao1Clique;
+  window.confirmarExclusao = confirmarExclusao;
+  window.confirmarExclusaoResponsavel = confirmarExclusaoResponsavel;
+  window.editarResponsavel = editarResponsavel;
+  window.alternarCheckboxResponsavel = alternarCheckboxResponsavel;
+  window.submeterFormTarefa = submeterFormTarefa;
+  window.submeterFormResponsavel = submeterFormResponsavel;
+  window.submeterFormRegraPrazo = submeterFormRegraPrazo;
+  window.limparFormResponsavel = limparFormResponsavel;
+  window.fecharModalConfirmacao = fecharModalConfirmacao;
+  window.executarConfirmacaoExclusao = executarConfirmacaoExclusao;
+  window.alternarDrawer = alternarDrawer;
+  window.alternarAba = alternarAba;
+  window.irParaAbaResponsaveis = irParaAbaResponsaveis;
+  window.abrirModalCofre = abrirModalCofre;
+  window.fecharModalCofre = fecharModalCofre;
+  window.alternarVisibilidadeChave = alternarVisibilidadeChave;
+  window.submeterChaveCofre = submeterChaveCofre;
+  window.limparChaveCofre = limparChaveCofre;
+</script>

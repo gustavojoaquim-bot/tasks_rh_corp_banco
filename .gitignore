@@ -1,0 +1,4 @@
+.DS_Store
+Thumbs.db
+*.tmp
+rebuild_demo.ps1

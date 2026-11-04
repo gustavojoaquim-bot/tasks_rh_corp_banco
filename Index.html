@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visão geral - Gestão de Tarefas RH</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter (Conforme solicitado) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Inclui os estilos do System Design -->
+  <?!= include('Styles'); ?>
+</head>
+<body>
+
+  <!-- ======================================================== -->
+  <!-- TELA DE ACESSO NEGADO ESTILIZADA (Substitui alerta e esconde ferramenta) -->
+  <!-- ======================================================== -->
+  <section id="screenAccessDenied" class="access-denied-screen">
+    <div class="access-denied-card">
+      <div class="access-denied-icon-wrap">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          <line x1="12" y1="15" x2="12" y2="17"></line>
+        </svg>
+      </div>
+      <span class="access-denied-badge">Acesso Restrito</span>
+      <h2 class="access-denied-title">Acesso Não Autorizado</h2>
+      <p class="access-denied-desc" id="accessDeniedDesc">
+        Você não possui permissão para visualizar o painel de tarefas de RH. Caso necessite de acesso, solicite autorização aos administradores responsáveis.
+      </p>
+      <div class="access-denied-user-box">
+        <span style="font-size:1rem;">👤</span>
+        <span id="accessDeniedUserEmail">Identificando conta...</span>
+      </div>
+      <p class="access-denied-footer-note">
+        People Analytics Platform · RH Corporativo Banco
+      </p>
+    </div>
+  </section>
+
+  <!-- Top Navbar / Appbar com o botão Nova Tarefa integrado -->
+  <header id="appHeader" class="top-navbar">
+    <div class="top-navbar-inner">
+      <div class="nav-left">
+        <!-- Brand conforme o print -->
+        <div class="header-brand-wrap">
+          <div class="brand-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div class="brand-text-styled">
+            <span>People Analytics</span> <strong class="brand-highlight">Plataform</strong>
+          </div>
+        </div>
+
+        <div class="breadcrumb-separator"></div>
+
+        <!-- Título do Módulo -->
+        <div class="breadcrumb-trail">
+          <span class="bc-active" id="navbarTitle">Gestão de Tarefas</span>
+          <span style="font-size:0.68rem; font-weight:700; color:var(--text-light); margin-left:6px; opacity:0.8;">v23</span>
+        </div>
+      </div>
+
+      <div class="nav-right-controls">
+        <!-- BOTÃO NOVA TAREFA NA APPBAR (Conforme solicitado) -->
+        <button type="button" id="btnNovaTarefa" class="appbar-btn-new" onclick="abrirModalNovaTarefa()" title="Cadastrar nova tarefa">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Nova tarefa</span>
+        </button>
+
+        <!-- BOTÃO ENGRENAGEM DE CONFIGURAÇÕES / LIBERAR ACESSO / REGRA DE DIAS -->
+        <button id="btnMenuDrawer" class="btn-settings-gear" onclick="alternarDrawer()" title="Configurações (Liberar Acesso e Regras de Prazos)" style="display:none;">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Container Principal -->
+  <main id="appMain" class="page-container">
+
+    <!-- ======================================================== -->
+    <!-- ABA 1: DASHBOARD (CARDS) & TABELÃO -->
+    <!-- ======================================================== -->
+    <div id="viewTabelao">
+
+      <!-- DASHBOARD CARDS (Total, Em dia, Atenção, Atrasado) -->
+      <!-- CARDS KPI DE DASHBOARD (Alinhamento Simétrico) -->
+      <section class="cards-kpi-grid">
+        <!-- 1. Total de Tarefas -->
+        <div class="kpi-card" onclick="filtrarPorCard('todos')" title="Clique para exibir todas as tarefas">
+          <div class="kpi-top">
+            <span class="kpi-label">Total de Tarefas</span>
+          </div>
+          <div class="kpi-number" id="cardTotal">0</div>
+        </div>
+
+        <!-- 2. Criticidade (Pílulas Coloridas Lado a Lado Alinhadas) -->
+        <div class="kpi-card" title="Distribuição por Nível de Criticidade">
+          <div class="kpi-top">
+            <span class="kpi-label">Criticidade</span>
+          </div>
+          <div class="kpi-subgroup">
+            <div class="kpi-subitem sub-crit-alta" onclick="event.stopPropagation(); filtrarPorCard('crit-alta')" title="Filtrar Alta criticidade">
+              <span>Alta</span>
+              <span class="kpi-subnum" id="cardCritAlta">0</span>
+            </div>
+            <div class="kpi-subitem sub-crit-media" onclick="event.stopPropagation(); filtrarPorCard('crit-media')" title="Filtrar Média criticidade">
+              <span>Média</span>
+              <span class="kpi-subnum" id="cardCritMedia">0</span>
+            </div>
+            <div class="kpi-subitem sub-crit-baixa" onclick="event.stopPropagation(); filtrarPorCard('crit-baixa')" title="Filtrar Baixa criticidade">
+              <span>Baixa</span>
+              <span class="kpi-subnum" id="cardCritBaixa">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Quantidade de Concluídos -->
+        <div class="kpi-card" onclick="filtrarPorCard('concluido')" title="Clique para filtrar apenas tarefas concluídas">
+          <div class="kpi-top">
+            <span class="kpi-label">Concluídas</span>
+          </div>
+          <div class="kpi-number" id="cardConcluidas" style="color:var(--brand-primary);">0</div>
+        </div>
+      </section>
+
+      <!-- TABELÃO DE TAREFAS -->
+      <section class="table-section-card">
+        <div class="table-header-bar">
+          <div class="search-pill-box">
+            <span class="search-pill-icon">🔍</span>
+            <input type="text" id="searchInput" class="search-pill-input" placeholder="Buscar por projeto, responsável, descrição...">
+            <span class="search-shortcut-badge">Ctrl K</span>
+          </div>
+
+          <!-- Filtros de Lista: Pessoas, Status e Criticidade -->
+          <div class="table-filters-row">
+            <!-- Filtro por Pessoas (Responsável) -->
+            <select id="filterResponsavel" class="filter-pill-select" title="Filtrar por Pessoa / Responsável">
+              <option value="todos">Todas as Pessoas</option>
+            </select>
+
+            <!-- Filtro por Status da Tarefa / Prazo -->
+            <select id="filterStatus" class="filter-pill-select" title="Filtrar por Status da Tarefa">
+              <option value="todos">Todos os Status</option>
+              <option value="emdia">🟢 Em Dia</option>
+              <option value="atencao">🟡 Atenção</option>
+              <option value="atrasado">🔴 Atrasado</option>
+              <option value="concluido">✅ Concluídas</option>
+            </select>
+
+            <!-- Filtro por Nível de Criticidade -->
+            <select id="filterCriticidade" class="filter-pill-select" title="Filtrar por Nível de Criticidade">
+              <option value="todos">Todas as Criticidades</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="tasks-data-table">
+            <thead>
+              <tr>
+                <th style="width: 85px; text-align: center;" class="th-clickable" onclick="alternarOrdenacaoColuna('status')" title="Clique para ordenar por status / prazo">
+                  STATUS <span id="sortIconStatus" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 125px; text-align: center;" class="th-clickable" onclick="alternarOrdenacaoColuna('criticidade')" title="Clique para ordenar por criticidade">
+                  CRITICIDADE <span id="sortIconCrit" class="sort-column-indicator">↕</span>
+                </th>
+                <th class="th-clickable" onclick="alternarOrdenacaoColuna('nome')" title="Clique para ordenar por projeto">
+                  PROJETO <span id="sortIconNome" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 180px;" class="th-clickable" onclick="alternarOrdenacaoColuna('responsavel')" title="Clique para ordenar por responsável">
+                  RESPONSÁVEL <span id="sortIconResp" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 130px;" class="th-clickable" onclick="alternarOrdenacaoColuna('data')" title="Clique para ordenar por data de entrega">
+                  ENTREGA <span id="sortIconData" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 260px;" class="th-clickable" onclick="alternarOrdenacaoColuna('descricao')" title="Clique para ordenar por descrição">
+                  DESCRIÇÃO <span id="sortIconDesc" class="sort-column-indicator">↕</span>
+                </th>
+                <th style="width: 90px; text-align: center;">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaoBody">
+              <!-- Renderizado dinamicamente via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+        <div id="mobileList" class="mobile-list"></div>
+      </section>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ABA 2: CONFIGURAÇÕES (REGRAS DE PRAZO) & RESPONSÁVEIS -->
+    <!-- ======================================================== -->
+    <div id="viewAcessos" style="display:none;">
+
+      <!-- Barra de Ação Superior: Botão Voltar para Tarefas e Título -->
+      <div class="config-header-bar">
+        <button type="button" class="btn-back-header" onclick="alternarAba('tabelao')" title="Voltar para a lista de tarefas">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Voltar para tarefas</span>
+        </button>
+        <div class="config-header-title">
+          <span class="config-title-main">Configurações & Responsáveis</span>
+          <span class="config-title-sub">Gestão de regras de prazos e acessos da equipe</span>
+        </div>
+      </div>
+
+      <!-- Card de Cadastro de Novo Responsável -->
+      <section class="executive-card">
+        <div class="card-header-title">
+          <span id="formRespTitle">Cadastrar Responsável</span>
+          <span class="pill-badge pill-green">Alimenta a lista de tarefas</span>
+        </div>
+
+        <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom: 18px; line-height: 1.5;">
+          Adicione abaixo os colaboradores que aparecerão na lista de <strong>"Responsável da Tarefa"</strong>. 
+          Todos os nomes cadastrados aqui (ou direto na aba <strong>Responsaveis</strong> da planilha) ficam imediatamente disponíveis ao criar uma tarefa.
+        </p>
+
+        <form id="formResponsavel" onsubmit="submeterFormResponsavel(event)">
+          <input type="hidden" id="respId">
+          <input type="hidden" id="respEmailOriginal">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:14px; align-items:end;">
+            <div>
+              <label class="input-label" for="respNome">Nome do Responsável *</label>
+              <input type="text" id="respNome" class="system-input" placeholder="Ex: Ana Beatriz Silva" required>
+            </div>
+            <div>
+              <label class="input-label" for="respEmail">E-mail Corporativo</label>
+              <input type="email" id="respEmail" class="system-input" placeholder="Ex: ana.silva@rhbanco.com.br">
+            </div>
+            <div>
+              <label class="input-label" for="respCargo">Cargo / Área RH</label>
+              <input type="text" id="respCargo" class="system-input" placeholder="Ex: Business Partner (BP)">
+            </div>
+            <div>
+              <label class="input-label" for="respPerfil">Perfil de Acesso</label>
+              <select id="respPerfil" class="system-select">
+                <option value="Colaborador">Responsável (Edita próprias tasks)</option>
+                <option value="Administrador">Todos (Edita todas)</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="submit" class="appbar-btn-new" id="btnSalvarResp" style="height:42px; width:100%; justify-content:center;">
+                + Adicionar Responsável
+              </button>
+              <button type="button" class="btn-system-outline" id="btnCancelarResp" onclick="limparFormResponsavel()" style="display:none; height:42px;">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Lista de Responsáveis Cadastrados -->
+      <section class="executive-card">
+        <div class="card-header-title">
+          <span>Responsáveis Cadastrados (<span id="countResponsaveis">0</span>)</span>
+          <span class="pill-badge pill-equal">Governança de Edição</span>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="executive-table">
+            <thead>
+              <tr>
+                <th class="col-metric">RESPONSÁVEL</th>
+                <th>E-MAIL CORPORATIVO</th>
+                <th>ÁREA / CARGO</th>
+                <th style="text-align:center;">PERFIL DE ACESSO</th>
+                <th style="text-align:center;">TASKS ATRIBUÍDAS</th>
+                <th style="text-align:center;">AÇÕES</th>
+              </tr>
+            </thead>
+            <tbody id="usuariosAcessosBody">
+              <!-- Renderizado via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- RODAPÉ SUTIL COM O NOME DA PLATAFORMA (CONFORME SOLICITADO) -->
+    <footer class="app-subtle-footer">
+      <div class="footer-platform-text">
+        <svg class="footer-platform-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>People Analytics <strong class="footer-platform-highlight">Plataform</strong></span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: COFRE DE PRIVACIDADE RH (CRIPTOGRAFIA PONTA A PONTA) -->
+  <!-- ======================================================== -->
+  <div id="modalCofre" class="system-modal-backdrop">
+    <div class="system-modal-box" style="max-width: 480px; width: 92vw;">
+      <div class="modal-top-bar">
+        <h3 style="display:flex; align-items:center; gap:8px;">
+          <span>🔐</span> Cofre de Privacidade RH
+        </h3>
+        <button class="modal-close-icon" onclick="fecharModalCofre()">&times;</button>
+      </div>
+
+      <div class="modal-content-body" style="padding: 20px 24px;">
+        <div id="vaultBannerStatus" class="vault-info-banner locked">
+          🔒 <b>Cofre bloqueado neste navegador.</b> Digite a chave de segurança da equipe de RH para visualizar e cadastrar tarefas confidenciais.
+        </div>
+
+        <form id="formCofre" onsubmit="submeterChaveCofre(event)">
+          <!-- Alerta de Validação Visual Direto no Modal -->
+          <div id="vaultAlertMsg" class="vault-alert-box" style="display: none;"></div>
+
+          <!-- Campo 1: Chave / Senha -->
+          <div class="modal-field-group">
+            <label class="input-label" id="labelVaultPassphrase" for="vaultPassphrase">
+              Palavra-Passe / Chave da Equipe RH *
+            </label>
+            <div style="position: relative; display: flex; align-items: center;">
+              <input 
+                type="password" 
+                id="vaultPassphrase" 
+                class="system-input" 
+                placeholder="Digite a chave de segurança da equipe..." 
+                required 
+                style="padding-right: 42px;"
+              >
+              <button 
+                type="button" 
+                id="btnTogglePassphrase" 
+                onclick="alternarVisibilidadeChave('vaultPassphrase')" 
+                style="position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: 0.6;"
+                title="Mostrar/ocultar chave"
+              >
+                👁️
+              </button>
+            </div>
+            <p id="vaultHelpText" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+              🛡️ Os nomes e descrições dos projetos são criptografados com <b>AES-GCM 256 bits</b> no seu navegador. Ninguém que abrir a planilha Google conseguirá ler sem esta chave.
+            </p>
+          </div>
+
+          <!-- Campo 2: Confirmação da Chave (Obrigatório na criação / redefinição) -->
+          <div class="modal-field-group" id="groupVaultPassphraseConfirm" style="display: none;">
+            <label class="input-label" for="vaultPassphraseConfirm">
+              Confirme a Palavra-Passe *
+            </label>
+            <div style="position: relative; display: flex; align-items: center;">
+              <input 
+                type="password" 
+                id="vaultPassphraseConfirm" 
+                class="system-input" 
+                placeholder="Digite a mesma chave novamente para confirmar..." 
+                style="padding-right: 42px;"
+              >
+              <button 
+                type="button" 
+                id="btnTogglePassphraseConfirm" 
+                onclick="alternarVisibilidadeChave('vaultPassphraseConfirm')" 
+                style="position: absolute; right: 10px; background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: 0.6;"
+                title="Mostrar/ocultar confirmação"
+              >
+                👁️
+              </button>
+            </div>
+            <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+              ⚠️ <b>Atenção:</b> Esta chave deve ser guardada com segurança pela equipe. As duas digitações precisam ser exatamente iguais.
+            </p>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">
+            <input type="checkbox" id="chkLembrarChave" checked style="cursor: pointer; width: 16px; height: 16px;">
+            <label for="chkLembrarChave" style="font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; user-select: none;">
+              Lembrar chave com segurança neste navegador
+            </label>
+          </div>
+
+          <div class="modal-actions-footer" style="padding: 0; border: none; margin-top: 10px;">
+            <button type="button" class="btn-system-outline" onclick="fecharModalCofre()">Fechar</button>
+            <button type="button" id="btnLimparChave" class="btn-system-outline" onclick="limparChaveCofre()" style="display:none; color: var(--pill-red-text); border-color: var(--pill-red-border);">
+              Bloquear Cofre
+            </button>
+            <button type="submit" class="appbar-btn-new" id="btnSalvarChave">Desbloquear Cofre</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: INPUT DAS INFORMAÇÕES (NOVA / EDITAR TAREFA) -->
+  <!-- ======================================================== -->
+  <div id="modalTarefa" class="system-modal-backdrop">
+    <div class="system-modal-box">
+      <div class="modal-top-bar">
+        <h3 id="modalTarefaTitle">Nova tarefa</h3>
+        <button class="modal-close-icon" onclick="fecharModal()">&times;</button>
+      </div>
+
+      <form id="formTarefa" onsubmit="submeterFormTarefa(event)">
+        <div class="modal-content-body">
+          <input type="hidden" id="taskId">
+          <input type="hidden" id="taskEmailResponsavel">
+
+          <!-- Nome Projeto / Atividade -->
+          <div class="modal-field-group">
+            <label class="input-label" for="taskNome">
+              Nome do Projeto / Atividade *
+            </label>
+            <input type="text" id="taskNome" class="system-input" placeholder="Ex: Fechamento Folha, Renovação Benefícios..." required>
+          </div>
+
+          <!-- Responsáveis da Tarefa em Checkboxes -->
+          <div class="modal-field-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="input-label" style="margin-bottom:0;">
+                Responsáveis da Tarefa *
+              </label>
+              <button type="button" id="btnAtalhoCadastrarResp" onclick="irParaAbaResponsaveis()" style="display:none; background:none; border:none; color:var(--brand-primary); font-size:0.74rem; font-weight:700; cursor:pointer;">
+                + Cadastrar responsável
+              </button>
+            </div>
+
+            <!-- Grade de Checkboxes com os Responsáveis -->
+            <div id="boxCheckboxesResponsaveis" class="resp-checkbox-grid">
+              <!-- Renderizado dinamicamente via JS -->
+            </div>
+            <input type="hidden" id="taskResponsavelHidden" required>
+          </div>
+
+          <!-- Linha 1: Data de Entrega e Alerta Prévio lado a lado -->
+          <div class="modal-field-group modal-grid-row">
+            <div class="modal-field-col">
+              <label class="input-label" for="taskDataEntrega">
+                Data de Entrega *
+              </label>
+              <input type="date" id="taskDataEntrega" class="system-input" required>
+            </div>
+            <div class="modal-field-col">
+              <label class="input-label" for="modalRegraAmareloMax" title="Dias de antecedência para alerta amarelo exclusivo desta tarefa">
+                Alerta prévio desta tarefa (dias) 🟡
+              </label>
+              <input 
+                type="number" 
+                id="modalRegraAmareloMax" 
+                class="system-input" 
+                min="0" 
+                max="90" 
+                value="2" 
+                placeholder="Padrão: 2"
+                oninput="atualizarSimulacaoDatasRegra()"
+              >
+              <input type="hidden" id="modalRegraAmareloMin" value="0">
+            </div>
+          </div>
+
+          <!-- Linha 2: Criticidade na linha de baixo -->
+          <div class="modal-field-group">
+            <label class="input-label" for="taskCriticidade">
+              Criticidade *
+            </label>
+            <select id="taskCriticidade" class="system-select">
+              <option value="Baixa">Baixa</option>
+              <option value="Média" selected>Média</option>
+              <option value="Alta">Alta</option>
+            </select>
+          </div>
+
+          <!-- Descrição do Projeto (Sem limite de caracteres) -->
+          <div class="modal-field-group">
+            <label class="input-label" for="taskDescricao">
+              Descrição do Projeto
+            </label>
+            <textarea 
+              id="taskDescricao" 
+              class="system-input" 
+              rows="3" 
+              placeholder="Descreva detalhes, objetivos e observações da tarefa..."
+              style="resize: vertical; min-height: 68px; line-height: 1.45; padding: 10px 12px; font-family: inherit;"
+            ></textarea>
+          </div>
+
+          <!-- Status da Tarefa -->
+          <div style="margin-bottom:4px;">
+            <label class="input-label" for="taskStatus">Status</label>
+            <select id="taskStatus" class="system-select">
+              <option value="Pendente">Pendente</option>
+              <option value="Em Andamento">Em Andamento</option>
+              <option value="Concluída">Concluída</option>
+            </select>
+          </div>
+
+          <!-- Histórico de Auditoria (exibido na edição) -->
+          <div id="taskAuditInfo" style="display:none; margin-top:10px; padding:8px 12px; background:var(--pill-neutral-bg); border-radius:10px; font-size:0.72rem; color:var(--text-secondary); line-height:1.4;">
+          </div>
+        </div>
+
+        <div class="modal-actions-footer">
+          <button type="button" class="btn-system-outline" onclick="fecharModal()">Cancelar</button>
+          <button type="submit" class="appbar-btn-new" id="btnSalvarTarefa">Salvar tarefa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CONFIRMAÇÃO DE EXCLUSÃO CUSTOMIZADA -->
+  <!-- ======================================================== -->
+  <div id="modalConfirmacao" class="system-modal-backdrop">
+    <div class="system-modal-box confirm-modal-box" style="max-width:420px; width:92vw;">
+      <div class="confirm-modal-body" style="padding:28px 24px 22px 24px; text-align:center; display:flex; flex-direction:column; align-items:center;">
+        <div class="confirm-icon-circle" style="width:52px; height:52px; border-radius:50%; background:var(--pill-red-bg); color:var(--pill-red-text); border:1px solid var(--pill-red-border); display:flex; align-items:center; justify-content:center; margin:0 auto 16px auto; flex-shrink:0;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </div>
+        <h3 id="confirmModalTitle" class="confirm-modal-title" style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin-bottom:8px; text-align:center;">Excluir tarefa?</h3>
+        <p id="confirmModalText" class="confirm-modal-desc" style="font-size:0.9rem; color:var(--text-secondary); line-height:1.5; text-align:center;">
+          Tem certeza que deseja excluir esta tarefa? Esta ação removerá o registro da planilha e não poderá ser desfeita.
+        </p>
+      </div>
+      <div class="modal-actions-footer confirm-modal-footer" style="justify-content:center; gap:12px;">
+        <button type="button" class="btn-system-outline" onclick="fecharModalConfirmacao()" style="min-width:135px; height:40px; padding:8px 18px; border-radius:9999px; font-size:0.86rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center;">Cancelar</button>
+        <button type="button" class="appbar-btn-new btn-system-danger" id="btnConfirmarExclusao" onclick="executarConfirmacaoExclusao()" style="min-width:135px; height:40px; padding:8px 18px; border-radius:9999px; font-size:0.86rem; font-weight:700; background:var(--pill-red-text); color:#ffffff; border:none; box-shadow:0 2px 6px rgba(220,38,38,0.25); display:inline-flex; align-items:center; justify-content:center;">Sim, excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- OVERLAY DE LOADING (CARREGANDO / SALVANDO / EXCLUINDO) -->
+  <!-- ======================================================== -->
+  <div id="loadingOverlay" class="system-loading-backdrop">
+    <div class="system-loading-box">
+      <div class="system-spinner"></div>
+      <span id="loadingText" class="system-loading-text">Sincronizando com a planilha...</span>
+    </div>
+  </div>
+
+  <!-- Container de Toasts -->
+  <div id="toastContainer" class="system-toast-container"></div>
+
+  <!-- Script com a Lógica do Frontend -->
+  <?!= include('JavaScript'); ?>
+</body>
+</html>
