@@ -9,18 +9,20 @@
 // o sistema já descobre e grava o ID automaticamente para todos os usuários.
 // (Se quiser forçar uma planilha específica, pode colar o link completo ou ID aqui).
 var CONFIG = {
-  VERSAO_APP: "v23",
+  VERSAO_APP: "v25",
   SPREADSHEET_ID: "1aX7GA7RwkrFINjSoeydKbWMgsdqRUnzkU6nw_YPoy0k",
   SHEET_TAREFAS: "Tarefas",
   SHEET_USUARIOS: "Responsaveis",
   SHEET_LOGS: "LogsAcesso",
+  ESPACO_PADRAO: "RH Corporativo",
+  ESPACOS_GERENTES: {
+    "mariane_freitas@carrefour.com": "Espaço Mariane"
+  },
   EMAIL_SUPER_ADMIN: "gustavo_joaquim@carrefour.com",
   EMAILS_ADMINS: [
     "gustavo_joaquim@carrefour.com",
     "jessica_matos@carrefour.com",
-    "jessica_pinto_3@carrefour.com",
-    "cristiane_oshiro@carrefour.com",
-    "roniel_varnei_viana_1@atacadao.com.br"
+    "jessica_pinto_3@carrefour.com"
   ],
   EMAILS_SOMENTE_LEITURA: [],
   EMAIL_NOTIFICACAO_CHAT: "", // Vazio para enviar somente aos responsáveis selecionados. Preencha apenas se desejar cópia de monitoramento.
@@ -28,6 +30,94 @@ var CONFIG = {
   URL_PLATAFORMA: "https://script.google.com/a/macros/carrefour.com/s/AKfycbw8slg8Y1eK58XcvRgkr09WgR28JxxKxjQOCS1RLzr9SaX7GpsWBAlNS6fJ1IN0U0Fh/exec",
   APP_TITLE: "Gestão de Tarefas | RH Corporativo"
 };
+
+function normalizarEspaco(espaco) {
+  var s = String(espaco || "").trim();
+  return s || CONFIG.ESPACO_PADRAO;
+}
+
+function normalizarChaveEspaco(espaco) {
+  var s = normalizarEspaco(espaco).toLowerCase();
+  try {
+    s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  } catch (e) {}
+  return s.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "rh_corporativo";
+}
+
+function isSuperAdminEmail(email) {
+  var e = String(email || "").toLowerCase().trim();
+  if (!e) return false;
+  return e === String(CONFIG.EMAIL_SUPER_ADMIN || "").toLowerCase().trim();
+}
+
+function normalizarEmailChave(email) {
+  var e = String(email || "").toLowerCase().trim();
+  var parts = e.split("@");
+  if (parts.length !== 2) return e;
+  return parts[0].replace(/[^a-z0-9]/g, "") + "@" + parts[1];
+}
+
+function resolverEspacoGerente(email) {
+  var eLow = String(email || "").toLowerCase().trim();
+  if (!eLow || !CONFIG.ESPACOS_GERENTES) return "";
+  if (CONFIG.ESPACOS_GERENTES[eLow]) return CONFIG.ESPACOS_GERENTES[eLow];
+  var eNorm = normalizarEmailChave(eLow);
+  for (var k in CONFIG.ESPACOS_GERENTES) {
+    if (CONFIG.ESPACOS_GERENTES.hasOwnProperty(k)) {
+      var kLow = String(k || "").toLowerCase().trim();
+      if (kLow === eLow || normalizarEmailChave(kLow) === eNorm) {
+        return CONFIG.ESPACOS_GERENTES[k];
+      }
+    }
+  }
+  return "";
+}
+
+function resolverEspacoUsuario(email, espacoPlanilha) {
+  // Gerentes configurados (ex.: Mariane) sempre pertencem ao seu espaço dedicado,
+  // mesmo que a planilha ainda possua "RH Corporativo" ou célula vazia na coluna G.
+  var espGerente = resolverEspacoGerente(email);
+  if (espGerente) return espGerente;
+  var esp = String(espacoPlanilha || "").trim();
+  if (esp) return esp;
+  return CONFIG.ESPACO_PADRAO;
+}
+
+function obterChavePropriedadeEspaco(prefixo, espaco) {
+  var chavePadrao = normalizarChaveEspaco(CONFIG.ESPACO_PADRAO);
+  var chaveAtual = normalizarChaveEspaco(espaco);
+  if (!chaveAtual || chaveAtual === chavePadrao) return prefixo;
+  return prefixo + "_" + chaveAtual;
+}
+
+function obterVaultCanaryEspaco(espaco) {
+  var props = PropertiesService.getScriptProperties();
+  return props.getProperty(obterChavePropriedadeEspaco("VAULT_CANARY", espaco)) || "";
+}
+
+function listarEspacosDisponiveis(usuarios, tarefas, espacoPadrao) {
+  var mapa = {};
+  var lista = [];
+  function registrar(nome) {
+    var esp = normalizarEspaco(nome);
+    var chave = normalizarChaveEspaco(esp);
+    if (!mapa[chave]) {
+      mapa[chave] = true;
+      lista.push(esp);
+    }
+  }
+  registrar(espacoPadrao || CONFIG.ESPACO_PADRAO);
+  if (CONFIG.ESPACOS_GERENTES) {
+    for (var k in CONFIG.ESPACOS_GERENTES) {
+      if (CONFIG.ESPACOS_GERENTES.hasOwnProperty(k)) {
+        registrar(CONFIG.ESPACOS_GERENTES[k]);
+      }
+    }
+  }
+  (usuarios || []).forEach(function(u) { registrar(u.espaco); });
+  (tarefas || []).forEach(function(t) { registrar(t.espaco); });
+  return lista;
+}
 
 /**
  * Identifica se o usuário possui perfil exclusivo de visualização (somente leitura)
@@ -141,17 +231,19 @@ function obterDadosIniciais() {
     var usuarios = obterUsuarios(ss);
     var usuarioLogado = detectarUsuarioLogado(usuarios);
 
-    // Regra de Acesso:
-    // 1. Admins (Gustavo, Jéssica, Cris, Roniel) podem ver todas as tarefas.
-    // 2. Colaboradores oficiais (Iris, Kleber, Sofia) só veem as suas tarefas.
+    // Regra de Acesso por Espaço / Gerência:
+    // 1. Super Admin (Gustavo) vê todos os espaços.
+    // 2. Gerentes/Admins de espaço e Colaboradores só veem usuários e tarefas do seu próprio espaço.
     // 3. Qualquer outro e-mail não autorizado é bloqueado.
     var emailLogadoNorm = (usuarioLogado.email || "").toLowerCase().trim();
     var nomeLogadoNorm = (usuarioLogado.nome || "").toLowerCase().trim();
+    var isSuperAdmin = isSuperAdminEmail(emailLogadoNorm);
     var isAdmin = usuarioLogado.perfil === "Administrador";
     var isSomenteLeitura = isUsuarioApenasLeitura(emailLogadoNorm, nomeLogadoNorm);
+    var isGerenteConfigurado = !!resolverEspacoGerente(emailLogadoNorm);
 
-    var colaboradorAutorizado = false;
-    if (!isAdmin && !isSomenteLeitura) {
+    var colaboradorAutorizado = isGerenteConfigurado;
+    if (!isAdmin && !isSomenteLeitura && !colaboradorAutorizado) {
       for (var u = 0; u < usuarios.length; u++) {
         var uEmail = (usuarios[u].email || "").toLowerCase().trim();
         var uNome = (usuarios[u].nome || "").toLowerCase().trim();
@@ -171,9 +263,38 @@ function obterDadosIniciais() {
       };
     }
 
-    var todasTarefas = obterTarefas(ss);
-    // Todos os usuários autenticados e autorizados da equipe de RH têm visão das tarefas do painel
-    var tarefasVisiveis = todasTarefas;
+    var espacoUsuario = normalizarEspaco(usuarioLogado.espaco);
+    var todasTarefas = obterTarefas(ss, isSuperAdmin ? "" : espacoUsuario);
+    var usuariosVisiveis = isSuperAdmin
+      ? usuarios
+      : usuarios.filter(function(usr) {
+          return normalizarChaveEspaco(usr.espaco) === normalizarChaveEspaco(espacoUsuario);
+        });
+
+    // Se o gerente autenticado ainda não estiver listado na aba Responsaveis, garante ele próprio na lista do espaço para poder delegar
+    if (!isSuperAdmin && isAdmin && emailLogadoNorm) {
+      var jaNaLista = usuariosVisiveis.some(function(usr) {
+        return String(usr.email || "").toLowerCase().trim() === emailLogadoNorm;
+      });
+      if (!jaNaLista) {
+        usuariosVisiveis.push({
+          id: usuarioLogado.id || "USR-GERENTE",
+          nome: usuarioLogado.nome || emailLogadoNorm.split("@")[0],
+          email: usuarioLogado.email,
+          cargo: usuarioLogado.cargo || "Gerência RH",
+          perfil: "Administrador",
+          ativo: true,
+          espaco: espacoUsuario
+        });
+      }
+    }
+
+    // Lista compartilhada de pessoas atribuíveis em novas tarefas (todos os pares + Jéssica + usuário logado)
+    var usuariosAtribuiveis = montarListaUsuariosAtribuiveis(usuarios, usuarioLogado, espacoUsuario);
+
+    var espacosDisponiveis = isSuperAdmin
+      ? listarEspacosDisponiveis(usuarios, todasTarefas, espacoUsuario)
+      : [espacoUsuario];
 
     var idSessaoLog = registrarLogAcesso(ss, {
       usuario: usuarioLogado,
@@ -181,18 +302,21 @@ function obterDadosIniciais() {
       criouTarefa: "Não",
       editouTarefa: "Não",
       excluiuTarefa: "Não",
-      detalhes: "Abriu o painel de tarefas"
+      detalhes: "Abriu o painel de tarefas (" + espacoUsuario + ")"
     });
 
-    var props = PropertiesService.getScriptProperties();
-    var vaultCanary = props.getProperty("VAULT_CANARY") || "";
+    var vaultCanary = obterVaultCanaryEspaco(espacoUsuario);
 
     return {
       sucesso: true,
-      tarefas: tarefasVisiveis,
-      usuarios: usuarios,
+      tarefas: todasTarefas,
+      usuarios: usuariosVisiveis,
+      usuariosAtribuiveis: usuariosAtribuiveis,
       usuarioLogado: usuarioLogado,
-      regrasPrazo: obterRegrasPrazo(),
+      isSuperAdmin: isSuperAdmin,
+      espacoAtual: espacoUsuario,
+      espacosDisponiveis: espacosDisponiveis,
+      regrasPrazo: obterRegrasPrazo(espacoUsuario),
       idSessaoLog: idSessaoLog,
       vaultCanary: vaultCanary,
       spreadsheetUrl: ss.getUrl(),
@@ -206,23 +330,93 @@ function obterDadosIniciais() {
   }
 }
 
+function montarListaUsuariosAtribuiveis(usuarios, usuarioLogado, espacoUsuario) {
+  var lista = [];
+  var mapaEmails = {};
+  var mapaNomes = {};
+
+  function registrarUsuario(u) {
+    if (!u || u.ativo === false) return;
+    var nomeLimpo = String(u.nome || "").trim();
+    var emailLimpo = String(u.email || "").trim();
+    var emailChave = emailLimpo.toLowerCase();
+    var nomeChave = nomeLimpo.toLowerCase();
+    if (!nomeLimpo && !emailLimpo) return;
+    if (emailChave && mapaEmails[emailChave]) return;
+    if (!emailChave && nomeChave && mapaNomes[nomeChave]) return;
+    if (emailChave) mapaEmails[emailChave] = true;
+    if (nomeChave) mapaNomes[nomeChave] = true;
+    lista.push({
+      id: u.id || "USR-ATRIB",
+      nome: nomeLimpo || emailLimpo.split("@")[0],
+      email: emailLimpo,
+      cargo: u.cargo || "RH Corporativo",
+      perfil: u.perfil || "Colaborador",
+      ativo: true,
+      espaco: normalizarEspaco(u.espaco)
+    });
+  }
+
+  (usuarios || []).forEach(registrarUsuario);
+
+  if (usuarioLogado && usuarioLogado.email) {
+    registrarUsuario({
+      id: usuarioLogado.id || "USR-LOGADO",
+      nome: usuarioLogado.nome || String(usuarioLogado.email).split("@")[0],
+      email: usuarioLogado.email,
+      cargo: usuarioLogado.cargo || "Gerência RH",
+      perfil: usuarioLogado.perfil || "Colaborador",
+      ativo: true,
+      espaco: espacoUsuario || usuarioLogado.espaco || CONFIG.ESPACO_PADRAO
+    });
+  }
+
+  // Garante que pares oficiais e Jéssica estejam sempre disponíveis para atribuição mesmo se ausentes da aba Responsaveis
+  if (typeof obterListaUsuariosOficiais === "function") {
+    var oficiais = obterListaUsuariosOficiais() || [];
+    for (var i = 0; i < oficiais.length; i++) {
+      var o = oficiais[i];
+      registrarUsuario({
+        id: o[0],
+        nome: o[1],
+        email: o[2],
+        cargo: o[3],
+        perfil: o[4],
+        ativo: true,
+        espaco: CONFIG.ESPACO_PADRAO
+      });
+    }
+  }
+
+  return lista;
+}
+
 /**
- * Salva o token verificador (Canary) do Cofre de Criptografia RH.
+ * Salva o token verificador (Canary) do Cofre de Criptografia RH (por espaço).
  * O token é apenas o texto cifrado de "RH_VAULT_VERIFIED_OK_2026".
  * Ninguém consegue descobrir a senha a partir deste token,
  * mas ele permite aos navegadores validarem se a senha digitada está certa.
  */
-function salvarCanaryVault(canaryCiphertext, emailSolicitante) {
+function salvarCanaryVault(canaryCiphertext, emailSolicitante, espacoSolicitado) {
   try {
     if (!canaryCiphertext || String(canaryCiphertext).trim() === "") {
       return { sucesso: false, mensagem: "Token inválido." };
     }
+    var ss = getSpreadsheet(false);
+    var usuarios = obterUsuarios(ss);
+    var usuarioLogado = detectarUsuarioLogado(usuarios);
+    var emailReal = usuarioLogado.email || String(emailSolicitante || "").trim();
+    var espacoAlvo = (isSuperAdminEmail(emailReal) && espacoSolicitado)
+      ? normalizarEspaco(espacoSolicitado)
+      : normalizarEspaco(usuarioLogado.espaco);
+
+    var propKey = obterChavePropriedadeEspaco("VAULT_CANARY", espacoAlvo);
     var props = PropertiesService.getScriptProperties();
-    var jaExiste = props.getProperty("VAULT_CANARY");
+    var jaExiste = props.getProperty(propKey);
     if (jaExiste && jaExiste.trim() !== "") {
-      return { sucesso: true, mensagem: "A chave do cofre já está configurada globalmente no sistema." };
+      return { sucesso: true, mensagem: "A chave do cofre já está configurada neste espaço." };
     }
-    props.setProperty("VAULT_CANARY", String(canaryCiphertext).trim());
+    props.setProperty(propKey, String(canaryCiphertext).trim());
     return { sucesso: true, mensagem: "Chave do cofre registrada com sucesso!" };
   } catch (e) {
     return { sucesso: false, mensagem: "Erro ao salvar chave do cofre: " + e.message };
@@ -244,28 +438,31 @@ function detectarUsuarioLogado(usuarios) {
   var adminsFixos = CONFIG.EMAILS_ADMINS;
   var isAdminEmail = false;
   var isSomenteLeitura = isUsuarioApenasLeitura(emailLogado);
+  var eLow = String(emailLogado || "").toLowerCase().trim();
+  var isGerenteConfigurado = !!resolverEspacoGerente(eLow);
 
-  if (emailLogado && !isSomenteLeitura) {
-    var eLow = emailLogado.toLowerCase();
+  if (eLow && !isSomenteLeitura) {
     for (var a = 0; a < adminsFixos.length; a++) {
       if (eLow === adminsFixos[a].toLowerCase() || eLow.indexOf(adminsFixos[a].toLowerCase().split('@')[0]) !== -1) {
         isAdminEmail = true;
         break;
       }
     }
-    if (eLow.indexOf("jessica") !== -1 || eLow.indexOf("matos") !== -1 || eLow.indexOf("roniel") !== -1) {
+    if (eLow.indexOf("jessica") !== -1 || eLow.indexOf("matos") !== -1 || eLow.indexOf("roniel") !== -1 || isGerenteConfigurado) {
       isAdminEmail = true;
     }
   }
 
   if (emailLogado && usuarios && usuarios.length > 0) {
     for (var i = 0; i < usuarios.length; i++) {
-      if (usuarios[i].email && usuarios[i].email.toLowerCase() === emailLogado.toLowerCase()) {
+      if (usuarios[i].email && usuarios[i].email.toLowerCase() === eLow) {
         if (isSomenteLeitura) {
           usuarios[i].perfil = "Visualizador";
         } else if (isAdminEmail || usuarios[i].perfil === "Administrador") {
           usuarios[i].perfil = "Administrador";
         }
+        usuarios[i].espaco = resolverEspacoUsuario(usuarios[i].email, usuarios[i].espaco);
+        usuarios[i].isSuperAdmin = isSuperAdminEmail(usuarios[i].email);
         return usuarios[i];
       }
     }
@@ -277,7 +474,9 @@ function detectarUsuarioLogado(usuarios) {
       nome: emailLogado.split("@")[0].replace(/[._]/g, " "),
       email: emailLogado,
       cargo: "RH Corporativo",
-      perfil: isSomenteLeitura ? "Visualizador" : (isAdminEmail ? "Administrador" : "Colaborador")
+      perfil: isSomenteLeitura ? "Visualizador" : (isAdminEmail ? "Administrador" : "Colaborador"),
+      espaco: resolverEspacoUsuario(emailLogado, ""),
+      isSuperAdmin: isSuperAdminEmail(emailLogado)
     };
   }
 
@@ -287,7 +486,9 @@ function detectarUsuarioLogado(usuarios) {
       nome: "Visitante",
       email: "",
       cargo: "RH Corporativo",
-      perfil: "Administrador"
+      perfil: "Administrador",
+      espaco: CONFIG.ESPACO_PADRAO,
+      isSuperAdmin: false
     };
   }
 
@@ -296,14 +497,16 @@ function detectarUsuarioLogado(usuarios) {
     nome: "Gustavo Joaquim",
     email: "gustavo_joaquim@carrefour.com",
     cargo: "RH Corporativo",
-    perfil: "Administrador"
+    perfil: "Administrador",
+    espaco: CONFIG.ESPACO_PADRAO,
+    isSuperAdmin: true
   };
 }
 
 /**
- * Lê todas as tarefas da aba "Tarefas" no Google Sheets
+ * Lê as tarefas da aba "Tarefas" no Google Sheets (opcionalmente filtrando por espaço)
  */
-function obterTarefas(ss) {
+function obterTarefas(ss, espacoFiltro) {
   if (!ss) ss = getSpreadsheet(false);
   var sheet = ss.getSheetByName(CONFIG.SHEET_TAREFAS);
   if (!sheet) return [];
@@ -311,14 +514,20 @@ function obterTarefas(ss) {
   var lastRow = sheet.getLastRow();
   if (lastRow <= 1) return [];
 
-  var maxCols = Math.max(sheet.getLastColumn(), 13);
+  var maxCols = Math.max(sheet.getLastColumn(), 14);
   var range = sheet.getRange(2, 1, lastRow - 1, maxCols);
   var values = range.getValues();
   var tarefas = [];
+  var chaveFiltro = espacoFiltro ? normalizarChaveEspaco(espacoFiltro) : "";
 
   for (var i = 0; i < values.length; i++) {
     var row = values[i];
     if (!row[0] && !row[1]) continue;
+
+    var espacoTarefa = normalizarEspaco(row[13]);
+    if (chaveFiltro && normalizarChaveEspaco(espacoTarefa) !== chaveFiltro) {
+      continue;
+    }
 
     var dataEntregaFormatada = "";
     if (row[4]) {
@@ -351,7 +560,8 @@ function obterTarefas(ss) {
       editadoPor: row[9] ? String(row[9]) : "",
       editadoEm: row[10] ? String(row[10]) : "",
       criticidade: String(row[11] || "Média").trim() || "Média",
-      alertaDias: alertaDiasVal
+      alertaDias: alertaDiasVal,
+      espaco: espacoTarefa
     });
   }
 
@@ -369,10 +579,9 @@ function obterSheetResponsaveis(ss) {
 }
 
 /**
- * Lê todos os responsáveis da aba "Responsaveis" no Google Sheets
- * Respeita estritamente os dados preenchidos diretamente na aba da planilha (sem criar/alterar via código)
+ * Lê os responsáveis da aba "Responsaveis" no Google Sheets (opcionalmente filtrando por espaço)
  */
-function obterUsuarios(ss) {
+function obterUsuarios(ss, espacoFiltro) {
   if (!ss) ss = getSpreadsheet(false);
   var sheet = obterSheetResponsaveis(ss);
   if (!sheet) return [];
@@ -382,10 +591,11 @@ function obterUsuarios(ss) {
     return [];
   }
 
-  var maxCols = Math.max(sheet.getLastColumn(), 6);
+  var maxCols = Math.max(sheet.getLastColumn(), 7);
   var range = sheet.getRange(2, 1, lastRow - 1, maxCols);
   var values = range.getValues();
   var usuarios = [];
+  var chaveFiltro = espacoFiltro ? normalizarChaveEspaco(espacoFiltro) : "";
 
   for (var i = 0; i < values.length; i++) {
     var row = values[i];
@@ -397,6 +607,11 @@ function obterUsuarios(ss) {
 
     var id = colB ? (colA || ("USR-" + ("00" + (i + 1)).slice(-3))) : ("USR-" + ("00" + (i + 1)).slice(-3));
     var nome = colB ? colB : colA;
+    var espacoUsuario = resolverEspacoUsuario(colEmail, row[6]);
+
+    if (chaveFiltro && normalizarChaveEspaco(espacoUsuario) !== chaveFiltro) {
+      continue;
+    }
 
     usuarios.push({
       id: id,
@@ -404,7 +619,8 @@ function obterUsuarios(ss) {
       email: colEmail,
       cargo: String(row[3] || "").trim(),
       perfil: String(row[4] || "Colaborador").trim() || "Colaborador",
-      ativo: row[5] !== false && String(row[5]).toLowerCase() !== "não"
+      ativo: row[5] !== false && String(row[5]).toLowerCase() !== "não",
+      espaco: espacoUsuario
     });
   }
 
@@ -426,9 +642,13 @@ function salvarTarefa(dados, emailSolicitante) {
       emailLogado = Session.getActiveUser().getEmail();
     } catch (e) {}
     var adminsFixos = CONFIG.EMAILS_ADMINS;
-    var isAdminPorEmail = (emailLogado && adminsFixos.indexOf(emailLogado.toLowerCase()) !== -1) ||
-                          (emailSolicitante && adminsFixos.indexOf(String(emailSolicitante).toLowerCase()) !== -1);
     var emailReal = emailLogado || String(emailSolicitante || "").trim();
+    var isSuperAdmin = isSuperAdminEmail(emailReal);
+    var eRealLow = emailReal.toLowerCase();
+    var isGerenteConfigurado = !!resolverEspacoGerente(eRealLow);
+    var isAdminPorEmail = isSuperAdmin || isGerenteConfigurado ||
+                          (emailLogado && adminsFixos.indexOf(emailLogado.toLowerCase()) !== -1) ||
+                          (emailSolicitante && adminsFixos.indexOf(String(emailSolicitante).toLowerCase()) !== -1);
 
     var usuarios = obterUsuarios(ss);
     var solicitante = null;
@@ -442,6 +662,10 @@ function salvarTarefa(dados, emailSolicitante) {
         break;
       }
     }
+
+    var espacoSolicitante = normalizarEspaco(
+      solicitante ? solicitante.espaco : resolverEspacoUsuario(emailReal, "")
+    );
 
     if (isUsuarioApenasLeitura(emailReal, solicitante ? solicitante.nome : "")) {
       return {
@@ -459,7 +683,7 @@ function salvarTarefa(dados, emailSolicitante) {
     var descricaoTratada = descParam;
 
     if (isEdicao && lastRow > 1) {
-      var data = sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), 11)).getValues();
+      var data = sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), 14)).getValues();
       var rowIndex = -1;
       var tarefaAtual = null;
 
@@ -473,6 +697,14 @@ function salvarTarefa(dados, emailSolicitante) {
 
       if (rowIndex === -1) {
         throw new Error("Tarefa não encontrada na planilha.");
+      }
+
+      var espacoTarefaAtual = normalizarEspaco(tarefaAtual[13]);
+      if (!isSuperAdmin && normalizarChaveEspaco(espacoTarefaAtual) !== normalizarChaveEspaco(espacoSolicitante)) {
+        return {
+          sucesso: false,
+          mensagem: "Acesso Negado: esta tarefa pertence a outro espaço/gerência."
+        };
       }
 
       var responsavelAtual = String(tarefaAtual[2] || "").trim();
@@ -516,6 +748,7 @@ function salvarTarefa(dados, emailSolicitante) {
       }
 
       var criticidadeTratada = String(dados.criticidade || "Média").trim() || "Média";
+      var espacoFinalEdicao = (isSuperAdmin && dados.espaco) ? normalizarEspaco(dados.espaco) : espacoTarefaAtual;
       sheet.getRange(rowIndex, 2).setValue(dados.nome);
       sheet.getRange(rowIndex, 3).setValue(dados.responsavel);
       sheet.getRange(rowIndex, 4).setValue(dados.emailResponsavel || "");
@@ -530,6 +763,7 @@ function salvarTarefa(dados, emailSolicitante) {
       } else {
         sheet.getRange(rowIndex, 13).setValue("");
       }
+      sheet.getRange(rowIndex, 14).setValue(espacoFinalEdicao);
       atualizarLogSessaoOuRegistrar(ss, {
         idSessaoLog: dados.idSessaoLog,
         email: emailAuditoria,
@@ -547,11 +781,12 @@ function salvarTarefa(dados, emailSolicitante) {
         sucesso: true,
         mensagem: "Tarefa atualizada na planilha!",
         id: dados.id,
-        tarefas: obterTarefas(ss)
+        tarefas: obterTarefas(ss, isSuperAdmin ? "" : espacoSolicitante)
       };
     } else {
       var criticidadeTratada = String(dados.criticidade || "Média").trim() || "Média";
       var novoId = "TSK-" + Utilities.formatDate(new Date(), "GMT-3", "yyMMdd") + "-" + Math.floor(1000 + Math.random() * 9000);
+      var espacoNovaTarefa = (isSuperAdmin && dados.espaco) ? normalizarEspaco(dados.espaco) : espacoSolicitante;
 
       // Garante que todos os e-mails dos responsáveis estejam presentes e sanitizados
       var listaEmailsResp = [];
@@ -598,7 +833,8 @@ function salvarTarefa(dados, emailSolicitante) {
         emailAuditoria,
         dataHoraFormatada,
         criticidadeTratada,
-        alertaDiasNum
+        alertaDiasNum,
+        espacoNovaTarefa
       ]);
       atualizarLogSessaoOuRegistrar(ss, {
         idSessaoLog: dados.idSessaoLog,
@@ -624,6 +860,7 @@ function salvarTarefa(dados, emailSolicitante) {
         status: dados.status || "Pendente",
         criticidade: criticidadeTratada,
         alertaDias: alertaDiasNum !== "" ? alertaDiasNum : null,
+        espaco: espacoNovaTarefa,
         criadoPor: emailAuditoria,
         criadoEm: dataHoraFormatada
       });
@@ -632,7 +869,7 @@ function salvarTarefa(dados, emailSolicitante) {
         sucesso: true,
         mensagem: "Tarefa salva na planilha com sucesso!",
         id: novoId,
-        tarefas: obterTarefas(ss)
+        tarefas: obterTarefas(ss, isSuperAdmin ? "" : espacoSolicitante)
       };
     }
   } catch (erro) {
@@ -657,7 +894,7 @@ function alternarConclusaoTarefa(id, emailSolicitante, idSessaoLog) {
     var lastRow = sheet.getLastRow();
     if (lastRow <= 1) throw new Error("Tarefa não encontrada.");
 
-    var data = sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), 11)).getValues();
+    var data = sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), 14)).getValues();
     var rowIndex = -1;
     var tarefaAtual = null;
 
@@ -674,9 +911,13 @@ function alternarConclusaoTarefa(id, emailSolicitante, idSessaoLog) {
     var emailLogado = "";
     try { emailLogado = Session.getActiveUser().getEmail(); } catch (e) {}
     var adminsFixos = CONFIG.EMAILS_ADMINS;
-    var isAdminPorEmail = (emailLogado && adminsFixos.indexOf(emailLogado.toLowerCase()) !== -1) ||
-                          (emailSolicitante && adminsFixos.indexOf(String(emailSolicitante).toLowerCase()) !== -1);
     var emailReal = emailLogado || String(emailSolicitante || "").trim();
+    var isSuperAdmin = isSuperAdminEmail(emailReal);
+    var eRealLow = emailReal.toLowerCase();
+    var isGerenteConfigurado = !!resolverEspacoGerente(eRealLow);
+    var isAdminPorEmail = isSuperAdmin || isGerenteConfigurado ||
+                          (emailLogado && adminsFixos.indexOf(emailLogado.toLowerCase()) !== -1) ||
+                          (emailSolicitante && adminsFixos.indexOf(String(emailSolicitante).toLowerCase()) !== -1);
 
     var usuarios = obterUsuarios(ss);
     var solicitante = null;
@@ -691,6 +932,17 @@ function alternarConclusaoTarefa(id, emailSolicitante, idSessaoLog) {
       }
     }
 
+    var espacoSolicitante = normalizarEspaco(
+      solicitante ? solicitante.espaco : resolverEspacoUsuario(emailReal, "")
+    );
+    var espacoTarefaAtual = normalizarEspaco(tarefaAtual[13]);
+    if (!isSuperAdmin && normalizarChaveEspaco(espacoTarefaAtual) !== normalizarChaveEspaco(espacoSolicitante)) {
+      return {
+        sucesso: false,
+        mensagem: "Acesso Negado: esta tarefa pertence a outro espaço/gerência."
+      };
+    }
+
     if (isUsuarioApenasLeitura(emailReal, solicitante ? solicitante.nome : "")) {
       return {
         sucesso: false,
@@ -700,23 +952,33 @@ function alternarConclusaoTarefa(id, emailSolicitante, idSessaoLog) {
 
     var responsavelAtual = String(tarefaAtual[2] || "").trim();
     var emailResponsavelAtual = String(tarefaAtual[3] || "").trim().toLowerCase();
+    var listaEmailsAtuais = emailResponsavelAtual.split(",").map(function(s) { return s.trim(); });
+    var listaNomesAtuais = responsavelAtual.toLowerCase().split(",").map(function(s) { return s.trim(); });
 
     var podeAlterar = isAdminPorEmail;
     if (!podeAlterar && solicitante) {
       if (solicitante.perfil === "Administrador") {
         podeAlterar = true;
       } else if (
-        (solicitante.email && solicitante.email.toLowerCase() === emailResponsavelAtual) ||
-        (solicitante.nome && solicitante.nome.toLowerCase() === responsavelAtual.toLowerCase())
+        (solicitante.email && listaEmailsAtuais.indexOf(solicitante.email.toLowerCase()) !== -1) ||
+        (solicitante.nome && listaNomesAtuais.indexOf(solicitante.nome.toLowerCase()) !== -1)
       ) {
         podeAlterar = true;
       }
     } else if (
       !podeAlterar && (
-        (emailSolicitante && String(emailSolicitante).toLowerCase() === emailResponsavelAtual) ||
-        (emailLogado && emailLogado.toLowerCase() === emailResponsavelAtual)
+        (emailSolicitante && listaEmailsAtuais.indexOf(String(emailSolicitante).toLowerCase()) !== -1) ||
+        (emailLogado && listaEmailsAtuais.indexOf(emailLogado.toLowerCase()) !== -1)
       )
     ) {
+      podeAlterar = true;
+    }
+
+    var criadoPorAlt = String(tarefaAtual[7] || "").trim().toLowerCase();
+    if (!podeAlterar && criadoPorAlt && (
+      (emailLogado && criadoPorAlt === emailLogado.toLowerCase()) ||
+      (emailSolicitante && criadoPorAlt === String(emailSolicitante).toLowerCase())
+    )) {
       podeAlterar = true;
     }
 
@@ -754,7 +1016,7 @@ function alternarConclusaoTarefa(id, emailSolicitante, idSessaoLog) {
       mensagem: novoStatus === "Concluída" ? "Tarefa concluída com sucesso!" : "Tarefa reaberta como pendente!",
       novoStatus: novoStatus,
       id: id,
-      tarefas: obterTarefas(ss)
+      tarefas: obterTarefas(ss, isSuperAdmin ? "" : espacoSolicitante)
     };
   } catch (erro) {
     return {
@@ -776,7 +1038,7 @@ function excluirTarefa(id, emailSolicitante, idSessaoLog) {
     var lastRow = sheet.getLastRow();
     if (lastRow <= 1) throw new Error("Nenhuma tarefa para excluir.");
 
-    var data = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
+    var data = sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), 14)).getValues();
     var rowIndex = -1;
     var tarefaAtual = null;
 
@@ -797,7 +1059,12 @@ function excluirTarefa(id, emailSolicitante, idSessaoLog) {
       emailLogado = Session.getActiveUser().getEmail();
     } catch (e) {}
     var adminsFixos = CONFIG.EMAILS_ADMINS;
-    var isAdminPorEmail = (emailLogado && adminsFixos.indexOf(emailLogado.toLowerCase()) !== -1) ||
+    var emailRealExclusao = emailLogado || String(emailSolicitante || "").trim();
+    var isSuperAdmin = isSuperAdminEmail(emailRealExclusao);
+    var eRealLow = emailRealExclusao.toLowerCase();
+    var isGerenteConfigurado = !!resolverEspacoGerente(eRealLow);
+    var isAdminPorEmail = isSuperAdmin || isGerenteConfigurado ||
+                          (emailLogado && adminsFixos.indexOf(emailLogado.toLowerCase()) !== -1) ||
                           (emailSolicitante && adminsFixos.indexOf(String(emailSolicitante).toLowerCase()) !== -1);
 
     var usuarios = obterUsuarios(ss);
@@ -813,7 +1080,17 @@ function excluirTarefa(id, emailSolicitante, idSessaoLog) {
       }
     }
 
-    var emailRealExclusao = emailLogado || String(emailSolicitante || "").trim();
+    var espacoSolicitante = normalizarEspaco(
+      solicitante ? solicitante.espaco : resolverEspacoUsuario(emailRealExclusao, "")
+    );
+    var espacoTarefaAtual = normalizarEspaco(tarefaAtual[13]);
+    if (!isSuperAdmin && normalizarChaveEspaco(espacoTarefaAtual) !== normalizarChaveEspaco(espacoSolicitante)) {
+      return {
+        sucesso: false,
+        mensagem: "Acesso Negado: esta tarefa pertence a outro espaço/gerência."
+      };
+    }
+
     if (isUsuarioApenasLeitura(emailRealExclusao, solicitante ? solicitante.nome : "")) {
       return {
         sucesso: false,
@@ -823,20 +1100,22 @@ function excluirTarefa(id, emailSolicitante, idSessaoLog) {
 
     var responsavelAtual = String(tarefaAtual[2] || "").trim();
     var emailResponsavelAtual = String(tarefaAtual[3] || "").trim().toLowerCase();
+    var listaEmailsAtuais = emailResponsavelAtual.split(",").map(function(s) { return s.trim(); });
+    var listaNomesAtuais = responsavelAtual.toLowerCase().split(",").map(function(s) { return s.trim(); });
 
     var podeExcluir = isAdminPorEmail;
     if (!podeExcluir && solicitante) {
       if (
         solicitante.perfil === "Administrador" ||
-        (solicitante.email && solicitante.email.toLowerCase() === emailResponsavelAtual) ||
-        (solicitante.nome && solicitante.nome.toLowerCase() === responsavelAtual.toLowerCase())
+        (solicitante.email && listaEmailsAtuais.indexOf(solicitante.email.toLowerCase()) !== -1) ||
+        (solicitante.nome && listaNomesAtuais.indexOf(solicitante.nome.toLowerCase()) !== -1)
       ) {
         podeExcluir = true;
       }
     } else if (
       !podeExcluir && (
-        (emailSolicitante && String(emailSolicitante).toLowerCase() === emailResponsavelAtual) ||
-        (emailLogado && emailLogado.toLowerCase() === emailResponsavelAtual)
+        (emailSolicitante && listaEmailsAtuais.indexOf(String(emailSolicitante).toLowerCase()) !== -1) ||
+        (emailLogado && listaEmailsAtuais.indexOf(emailLogado.toLowerCase()) !== -1)
       )
     ) {
       podeExcluir = true;
@@ -877,7 +1156,7 @@ function excluirTarefa(id, emailSolicitante, idSessaoLog) {
     return {
       sucesso: true,
       mensagem: "Tarefa excluída da planilha!",
-      tarefas: obterTarefas(ss)
+      tarefas: obterTarefas(ss, isSuperAdmin ? "" : espacoSolicitante)
     };
   } catch (erro) {
     return {
@@ -897,11 +1176,31 @@ function salvarUsuario(dados, emailSolicitante) {
     var sheet = obterSheetResponsaveis(ss);
     if (!sheet) throw new Error("Aba de responsáveis não encontrada.");
 
+    var emailLogado = "";
+    try { emailLogado = Session.getActiveUser().getEmail(); } catch (e) {}
+    var emailReal = emailLogado || String(emailSolicitante || "").trim();
+    var usuariosExistentes = obterUsuarios(ss);
+    var usuarioLogado = detectarUsuarioLogado(usuariosExistentes);
+    var isSuperAdmin = isSuperAdminEmail(emailReal);
+    var isCallerAdmin = isSuperAdmin || usuarioLogado.perfil === "Administrador";
+
+    if (!isCallerAdmin) {
+      return {
+        sucesso: false,
+        mensagem: "Acesso Negado: apenas administradores podem gerenciar responsáveis."
+      };
+    }
+
+    var espacoCaller = normalizarEspaco(usuarioLogado.espaco);
+    var espacoFinal = isSuperAdmin
+      ? normalizarEspaco(dados.espaco || espacoCaller)
+      : espacoCaller;
+
     var isEdicao = !!((dados.id && String(dados.id).trim() !== "") || (dados.emailOriginal && String(dados.emailOriginal).trim() !== ""));
     var lastRow = sheet.getLastRow();
 
     if (isEdicao && lastRow > 1) {
-      var data = sheet.getRange(2, 1, lastRow - 1, 6).getValues();
+      var data = sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), 7)).getValues();
       var rowIndex = -1;
       var emailBusca = String(dados.emailOriginal || dados.email || "").trim().toLowerCase();
       var idBusca = String(dados.id || "").trim();
@@ -928,18 +1227,29 @@ function salvarUsuario(dados, emailSolicitante) {
 
       if (rowIndex === -1) throw new Error("Responsável não encontrado na planilha.");
 
+      var espacoAlvoAtual = resolverEspacoUsuario(data[rowIndex - 2][2], data[rowIndex - 2][6]);
+      if (!isSuperAdmin && normalizarChaveEspaco(espacoAlvoAtual) !== normalizarChaveEspaco(espacoCaller)) {
+        return {
+          sucesso: false,
+          mensagem: "Acesso Negado: você só pode editar responsáveis do seu próprio espaço."
+        };
+      }
+
       sheet.getRange(rowIndex, 1).setValue(dados.id || ("USR-" + ("00" + (rowIndex - 1)).slice(-3)));
       sheet.getRange(rowIndex, 2).setValue(dados.nome);
       sheet.getRange(rowIndex, 3).setValue(dados.email || "");
       sheet.getRange(rowIndex, 4).setValue(dados.cargo || "RH Corporativo");
       sheet.getRange(rowIndex, 5).setValue(dados.perfil || "Colaborador");
       sheet.getRange(rowIndex, 6).setValue("Sim");
+      sheet.getRange(rowIndex, 7).setValue(espacoFinal);
       SpreadsheetApp.flush();
 
+      var todosAtribuiveisEd = montarListaUsuariosAtribuiveis(obterUsuarios(ss), usuarioLogado, espacoCaller);
       return {
         sucesso: true,
         mensagem: "Responsável atualizado na planilha!",
-        usuarios: obterUsuarios(ss)
+        usuarios: isSuperAdmin ? obterUsuarios(ss) : obterUsuarios(ss, espacoCaller),
+        usuariosAtribuiveis: todosAtribuiveisEd
       };
     } else {
       var novoId = "USR-" + ("00" + (lastRow)).slice(-3);
@@ -949,15 +1259,18 @@ function salvarUsuario(dados, emailSolicitante) {
         dados.email || "",
         dados.cargo || "RH Corporativo",
         dados.perfil || "Colaborador",
-        "Sim"
+        "Sim",
+        espacoFinal
       ]);
       SpreadsheetApp.flush();
 
+      var todosAtribuiveisNov = montarListaUsuariosAtribuiveis(obterUsuarios(ss), usuarioLogado, espacoCaller);
       return {
         sucesso: true,
         mensagem: "Responsável salvo na planilha!",
         id: novoId,
-        usuarios: obterUsuarios(ss)
+        usuarios: isSuperAdmin ? obterUsuarios(ss) : obterUsuarios(ss, espacoCaller),
+        usuariosAtribuiveis: todosAtribuiveisNov
       };
     }
   } catch (e) {
@@ -973,16 +1286,32 @@ function salvarUsuario(dados, emailSolicitante) {
  * Busca com precisão cirúrgica por E-mail (identificador corporativo único)
  * ou por ID + Nome, garantindo que nunca exclua o colaborador errado!
  */
-function excluirUsuario(id, email, nome) {
+function excluirUsuario(id, email, nome, emailSolicitante) {
   try {
     var ss = getSpreadsheet(false);
     var sheet = obterSheetResponsaveis(ss);
     if (!sheet) throw new Error("Aba de responsáveis não encontrada.");
 
+    var emailLogado = "";
+    try { emailLogado = Session.getActiveUser().getEmail(); } catch (e) {}
+    var emailReal = emailLogado || String(emailSolicitante || "").trim();
+    var usuariosExistentes = obterUsuarios(ss);
+    var usuarioLogado = detectarUsuarioLogado(usuariosExistentes);
+    var isSuperAdmin = isSuperAdminEmail(emailReal);
+    var isCallerAdmin = isSuperAdmin || usuarioLogado.perfil === "Administrador";
+
+    if (!isCallerAdmin) {
+      return {
+        sucesso: false,
+        mensagem: "Acesso Negado: apenas administradores podem remover responsáveis."
+      };
+    }
+    var espacoCaller = normalizarEspaco(usuarioLogado.espaco);
+
     var lastRow = sheet.getLastRow();
     if (lastRow <= 1) throw new Error("Nenhum responsável para excluir.");
 
-    var data = sheet.getRange(2, 1, lastRow - 1, 6).getValues();
+    var data = sheet.getRange(2, 1, lastRow - 1, Math.max(sheet.getLastColumn(), 7)).getValues();
     var rowIndex = -1;
     var emailBusca = String(email || "").trim().toLowerCase();
     var idBusca = String(id || "").trim();
@@ -1035,6 +1364,14 @@ function excluirUsuario(id, email, nome) {
 
     if (rowIndex === -1) throw new Error("Responsável não encontrado na planilha.");
 
+    var espacoAlvoAtual = resolverEspacoUsuario(data[rowIndex - 2][2], data[rowIndex - 2][6]);
+    if (!isSuperAdmin && normalizarChaveEspaco(espacoAlvoAtual) !== normalizarChaveEspaco(espacoCaller)) {
+      return {
+        sucesso: false,
+        mensagem: "Acesso Negado: você só pode remover responsáveis do seu próprio espaço."
+      };
+    }
+
     // Proteção de integridade: se o usuário a ser excluído não for o Kleber, bloqueia exclusão acidental da linha do Kleber
     var emailExcluido = String(data[rowIndex - 2][2] || "").trim().toLowerCase();
     if (emailBusca && emailBusca !== "kleber_de_souza_lucena@carrefour.com" && emailExcluido === "kleber_de_souza_lucena@carrefour.com") {
@@ -1044,10 +1381,12 @@ function excluirUsuario(id, email, nome) {
     sheet.deleteRow(rowIndex);
     SpreadsheetApp.flush();
 
+    var todosAtribuiveisExc = montarListaUsuariosAtribuiveis(obterUsuarios(ss), usuarioLogado, espacoCaller);
     return {
       sucesso: true,
       mensagem: "Responsável removido da planilha com sucesso!",
-      usuarios: obterUsuarios(ss)
+      usuarios: isSuperAdmin ? obterUsuarios(ss) : obterUsuarios(ss, espacoCaller),
+      usuariosAtribuiveis: todosAtribuiveisExc
     };
   } catch (e) {
     return {
@@ -1075,40 +1414,39 @@ function garantirEstruturaPlanilha(ss) {
     "Editado Por (E-mail)",
     "Data/Hora Edição",
     "Criticidade",
-    "Alerta Prévio (Dias)"
+    "Alerta Prévio (Dias)",
+    "Espaço / Gerência"
   ];
   if (!sheetTarefas) {
     sheetTarefas = ss.insertSheet(CONFIG.SHEET_TAREFAS);
     sheetTarefas.appendRow(cabecalhoTarefas);
     formatarCabecalho(sheetTarefas);
   } else {
-    if (sheetTarefas.getLastColumn() < 13) {
+    if (sheetTarefas.getLastColumn() < cabecalhoTarefas.length) {
       sheetTarefas.getRange(1, 1, 1, cabecalhoTarefas.length).setValues([cabecalhoTarefas]);
       formatarCabecalho(sheetTarefas);
     }
   }
 
+  var cabecalhoUsuarios = [
+    "ID",
+    "Nome Completo",
+    "E-mail Corporativo",
+    "Cargo / Área RH",
+    "Perfil de Acesso",
+    "Ativo",
+    "Espaço / Gerência"
+  ];
   var sheetUsuarios = obterSheetResponsaveis(ss);
   if (!sheetUsuarios) {
     sheetUsuarios = ss.insertSheet(CONFIG.SHEET_USUARIOS);
-    sheetUsuarios.appendRow([
-      "ID",
-      "Nome Completo",
-      "E-mail Corporativo",
-      "Cargo / Área RH",
-      "Perfil de Acesso",
-      "Ativo"
-    ]);
+    sheetUsuarios.appendRow(cabecalhoUsuarios);
     formatarCabecalho(sheetUsuarios);
   } else if (sheetUsuarios.getLastRow() === 0) {
-    sheetUsuarios.appendRow([
-      "ID",
-      "Nome Completo",
-      "E-mail Corporativo",
-      "Cargo / Área RH",
-      "Perfil de Acesso",
-      "Ativo"
-    ]);
+    sheetUsuarios.appendRow(cabecalhoUsuarios);
+    formatarCabecalho(sheetUsuarios);
+  } else if (sheetUsuarios.getLastColumn() < cabecalhoUsuarios.length) {
+    sheetUsuarios.getRange(1, 1, 1, cabecalhoUsuarios.length).setValues([cabecalhoUsuarios]);
     formatarCabecalho(sheetUsuarios);
   }
 
@@ -1262,12 +1600,19 @@ function obterLogsAcesso() {
 }
 
 /**
- * Obtém as regras globais de prazo (dias para amarelo/atenção e vermelho/atrasado)
+ * Obtém as regras de prazo (dias para amarelo/atenção e vermelho/atrasado) por espaço
  */
-function obterRegrasPrazo() {
+function obterRegrasPrazo(espaco) {
   var props = PropertiesService.getScriptProperties();
-  var diasAtencaoMax = parseInt(props.getProperty("REGRA_DIAS_ATENCAO_MAX"), 10);
-  var diasAtencaoMin = parseInt(props.getProperty("REGRA_DIAS_ATENCAO_MIN"), 10);
+  var keyMax = obterChavePropriedadeEspaco("REGRA_DIAS_ATENCAO_MAX", espaco);
+  var keyMin = obterChavePropriedadeEspaco("REGRA_DIAS_ATENCAO_MIN", espaco);
+  var rawMax = props.getProperty(keyMax);
+  var rawMin = props.getProperty(keyMin);
+  if (rawMax === null) rawMax = props.getProperty("REGRA_DIAS_ATENCAO_MAX");
+  if (rawMin === null) rawMin = props.getProperty("REGRA_DIAS_ATENCAO_MIN");
+
+  var diasAtencaoMax = parseInt(rawMax, 10);
+  var diasAtencaoMin = parseInt(rawMin, 10);
   if (isNaN(diasAtencaoMax) || diasAtencaoMax < 0) diasAtencaoMax = 2;
   if (isNaN(diasAtencaoMin)) diasAtencaoMin = 0;
 
@@ -1278,32 +1623,17 @@ function obterRegrasPrazo() {
 }
 
 /**
- * Salva as regras de dias (Verde, Amarelo e Vermelho) — apenas para quem tem visão Todos (Admin)
+ * Salva as regras de dias (Verde, Amarelo e Vermelho) por espaço — apenas Admin
  */
-function salvarRegrasPrazo(novasRegras, emailSolicitante) {
+function salvarRegrasPrazo(novasRegras, emailSolicitante, espacoParam) {
   try {
-    var emailLogado = "";
-    try { emailLogado = Session.getActiveUser().getEmail(); } catch (e) {}
-    var adminsFixos = CONFIG.EMAILS_ADMINS;
-    var isAdmin = (emailLogado && adminsFixos.indexOf(emailLogado.toLowerCase()) !== -1) ||
-                  (emailSolicitante && adminsFixos.indexOf(String(emailSolicitante).toLowerCase()) !== -1);
-
-    if (!isAdmin) {
-      var ss = getSpreadsheet(false);
-      var usuarios = obterUsuarios(ss);
-      for (var i = 0; i < usuarios.length; i++) {
-        if (
-          usuarios[i].perfil === "Administrador" &&
-          (
-            (emailLogado && usuarios[i].email.toLowerCase() === emailLogado.toLowerCase()) ||
-            (emailSolicitante && usuarios[i].email.toLowerCase() === String(emailSolicitante).toLowerCase())
-          )
-        ) {
-          isAdmin = true;
-          break;
-        }
-      }
-    }
+    var ss = getSpreadsheet(false);
+    var usuarios = obterUsuarios(ss);
+    var usuarioLogado = detectarUsuarioLogado(usuarios);
+    var emailLogado = usuarioLogado.email || "";
+    var emailReal = emailLogado || String(emailSolicitante || "").trim();
+    var isSuperAdmin = isSuperAdminEmail(emailReal);
+    var isAdmin = isSuperAdmin || usuarioLogado.perfil === "Administrador";
 
     if (!isAdmin) {
       return {
@@ -1312,18 +1642,22 @@ function salvarRegrasPrazo(novasRegras, emailSolicitante) {
       };
     }
 
+    var espacoAlvo = (isSuperAdmin && espacoParam)
+      ? normalizarEspaco(espacoParam)
+      : normalizarEspaco(usuarioLogado.espaco);
+
     var minVal = parseInt(novasRegras.diasAtencaoMin, 10);
     var maxVal = parseInt(novasRegras.diasAtencaoMax, 10);
     if (isNaN(minVal)) minVal = 0;
     if (isNaN(maxVal) || maxVal < minVal) maxVal = Math.max(minVal, 2);
 
     var props = PropertiesService.getScriptProperties();
-    props.setProperty("REGRA_DIAS_ATENCAO_MIN", String(minVal));
-    props.setProperty("REGRA_DIAS_ATENCAO_MAX", String(maxVal));
+    props.setProperty(obterChavePropriedadeEspaco("REGRA_DIAS_ATENCAO_MIN", espacoAlvo), String(minVal));
+    props.setProperty(obterChavePropriedadeEspaco("REGRA_DIAS_ATENCAO_MAX", espacoAlvo), String(maxVal));
 
     return {
       sucesso: true,
-      regrasPrazo: obterRegrasPrazo(),
+      regrasPrazo: obterRegrasPrazo(espacoAlvo),
       mensagem: "Regra de prazos atualizada com sucesso!"
     };
   } catch (e) {
@@ -1824,8 +2158,8 @@ function notificarCriacaoTarefaGoogleChat(tarefa) {
     var labelResp = listaNomes.length > 1 ? "RESPONSÁVEIS" : "RESPONSÁVEL";
     var labelRespDm = listaNomes.length > 1 ? "*Responsáveis:*" : "*Responsável:*";
 
-    // Calcula o semáforo da tarefa com base nas regras configuradas no site
-    var regras = obterRegrasPrazo();
+    // Calcula o semáforo da tarefa com base nas regras configuradas no espaço
+    var regras = obterRegrasPrazo(tarefa ? tarefa.espaco : "");
     var minAtencao = Number(regras.diasAtencaoMin || 0);
     var maxAtencao = (tarefa && tarefa.alertaDias !== undefined && tarefa.alertaDias !== null && tarefa.alertaDias !== "" && !isNaN(Number(tarefa.alertaDias)))
       ? Number(tarefa.alertaDias)
